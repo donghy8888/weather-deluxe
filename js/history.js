@@ -1,228 +1,232 @@
-/* 历史回顾复盘室 — 2020 白海豚 & 巴威
- * Track points: JMA best track via Digital Typhoon (agora.ex.nii.ac.jp), times shown in UTC+8.
- * Synoptic narrative cross-checked with Wikipedia Typhoon Bavi (2020), HKO Sep 2020 overview,
- * Frontiers Earth Science numerical study on Bavi–westerly trough interaction (2022).
+/* 历史回顾复盘室 — 2026白海豚 & 2026巴威 & 2021郑州7·20
+ * Typhoon tracks: JMA Best Track via Digital Typhoon 202609/202613 (UTC→UTC+8)
+ * Zhengzhou rain: CMA / 国务院调查报告公开数据（201.9 mm/h 等）
+ * Coastlines: Natural Earth 50m land via WXCoast
  */
 (function (global) {
   'use strict';
   const U = () => global.WXUtil;
 
-  // JMA class: 2 TD, 3 TS, 4 STS, 5 TY, 6 ET. Wind kt → m/s ≈ *0.514
   function kt2ms(kt) { return kt ? Math.round(kt * 0.514) : 0; }
   function gradeFrom(cls, pmin, windKt) {
     if (cls === 6) return 'ET';
-    if (cls === 5 || (windKt >= 64) || pmin <= 970) return windKt >= 85 || pmin <= 950 ? 'STY' : 'TY';
+    if (windKt >= 105 || pmin <= 920) return 'SuperTY';
+    if (windKt >= 85 || pmin <= 945) return 'STY';
+    if (cls === 5 || windKt >= 64 || pmin <= 970) return 'TY';
     if (cls === 4 || windKt >= 48) return 'STS';
     if (cls === 3 || windKt >= 34) return 'TS';
     return 'TD';
   }
   function gradeColor(g) {
-    return ({ TD: '#38bdf8', TS: '#22d3ee', STS: '#facc15', TY: '#fb923c', STY: '#ef4444', ET: '#a78bfa' })[g] || '#94a3b8';
+    return ({ TD:'#38bdf8', TS:'#22d3ee', STS:'#facc15', TY:'#fb923c', STY:'#ef4444', SuperTY:'#e11d48', ET:'#a78bfa', RAIN:'#38bdf8' })[g] || '#94a3b8';
   }
   function gradeZh(g) {
-    return ({ TD: '热带低压', TS: '热带风暴', STS: '强热带风暴', TY: '台风', STY: '强台风', ET: '温带气旋' })[g] || g;
+    return ({ TD:'热带低压', TS:'热带风暴', STS:'强热带风暴', TY:'台风', STY:'强台风', SuperTY:'超强台风', ET:'温带气旋', RAIN:'极端暴雨' })[g] || g;
+  }
+  function rainGrade(r) {
+    if (r >= 150) return 'RAIN';
+    if (r >= 50) return 'STY';
+    if (r >= 20) return 'TY';
+    if (r >= 8) return 'STS';
+    if (r >= 2) return 'TS';
+    return 'TD';
   }
 
-  // ---- Verified tracks (selected 6–12h JMA points; UTC stored as UTC+8 label strings) ----
   const STORMS = {
-    dolphin: {
-      id: 'dolphin',
-      title: '2020 第12号 · 白海豚 (Dolphin)',
-      short: '白海豚',
-      emoji: '🐬',
-      intl: 'T2012 / 12W',
-      peak: 'STS · 975 hPa · ~31 m/s（JMA 10分钟）',
-      note2015: '勿与 2015 年第7号超强台风「白海豚」(Dolphin) 混淆——2015 年那次是西北太平洋超强台风；本复盘以 2020 年 9 月 STS 白海豚为主。',
-      sources: 'JMA Best Track (Digital Typhoon 202012)；香港天文台《2020年9月热带气旋概述》',
-      // lon/lat/pmin/windKt/cls ; t = hours from genesis for scrubbing
-      points: [
-        { t: 0,  time: '9/19 20:00', lat: 21.6, lon: 135.0, p: 1010, w: 0,  cls: 2, note: '生成' },
-        { t: 12, time: '9/20 08:00', lat: 22.9, lon: 134.2, p: 1008, w: 0,  cls: 2, note: '西北移整理' },
-        { t: 24, time: '9/20 20:00', lat: 24.0, lon: 134.3, p: 1004, w: 0,  cls: 2, note: '缓慢北上' },
-        { t: 36, time: '9/21 08:00', lat: 24.9, lon: 134.8, p: 996,  w: 40, cls: 3, note: '命名为白海豚' },
-        { t: 48, time: '9/21 20:00', lat: 25.7, lon: 135.0, p: 996,  w: 40, cls: 3, note: '北北东缓移' },
-        { t: 60, time: '9/22 08:00', lat: 26.9, lon: 135.3, p: 985,  w: 50, cls: 4, note: '加强为STS' },
-        { t: 66, time: '9/22 14:00', lat: 28.1, lon: 135.8, p: 975,  w: 60, cls: 4, note: '强度峰值' },
-        { t: 72, time: '9/22 20:00', lat: 29.3, lon: 136.3, p: 975,  w: 60, cls: 4, note: '北上加速' },
-        { t: 84, time: '9/23 08:00', lat: 31.2, lon: 137.9, p: 975,  w: 60, cls: 4, note: '逼近本州南方' },
-        { t: 90, time: '9/23 14:00', lat: 32.1, lon: 139.3, p: 980,  w: 55, cls: 4, note: '开始东折' },
-        { t: 96, time: '9/23 20:00', lat: 32.9, lon: 140.8, p: 985,  w: 50, cls: 4, note: '关东以东滞留' },
-        { t: 108,time: '9/24 08:00', lat: 32.9, lon: 141.8, p: 990,  w: 45, cls: 3, note: '滞留减弱' },
-        { t: 114,time: '9/24 14:00', lat: 32.7, lon: 142.4, p: 992,  w: 0,  cls: 6, note: '温带变性' },
-        { t: 132,time: '9/25 08:00', lat: 34.0, lon: 141.7, p: 1000, w: 0,  cls: 6, note: '沿日本东岸' },
-        { t: 144,time: '9/25 20:00', lat: 37.2, lon: 142.8, p: 1000, w: 0,  cls: 6, note: '东北加速' },
-        { t: 168,time: '9/26 20:00', lat: 40.9, lon: 146.0, p: 1004, w: 0,  cls: 6, note: '千岛近海' },
-        { t: 204,time: '9/28 08:00', lat: 47.3, lon: 151.7, p: 990,  w: 0,  cls: 6, note: '远东洋面' },
-        { t: 228,time: '9/29 08:00', lat: 50.7, lon: 161.9, p: 996,  w: 0,  cls: 6, note: '消散阶段' }
-      ],
+    bavi: {
+      id: 'bavi', kind: 'typhoon',
+      title: '2026 第9号 · 巴威 (Bavi)',
+      short: '巴威', emoji: '🌀',
+      intl: 'T2609 / 09W · Digital Typhoon 202609',
+      peak: '超强台风 · 900 hPa · ~59 m/s（JMA 10分钟 115 kt）',
+      note2015: '',
+      sources: 'JMA Best Track（Digital Typhoon 202609，订正2026-10-22）；浙江省气象台/新华社：7月11日23:20前后以台风级（13级/40 m/s、955 hPa）登陆浙江台州玉环坎门。',
+      bounds: { lon0: 112, lon1: 170, lat0: 5, lat1: 45 },
+      points: [{"t": 0, "time": "7/1 02:00", "lat": 8.8, "lon": 164.5, "p": 1002, "w": 0, "cls": 2, "note": "远洋扰动生成"}, {"t": 24, "time": "7/2 02:00", "lat": 10.5, "lon": 161.0, "p": 998, "w": 35, "cls": 3, "note": "命名为巴威"}, {"t": 48, "time": "7/3 02:00", "lat": 12.7, "lon": 156.7, "p": 985, "w": 60, "cls": 4, "note": "加强为STS"}, {"t": 72, "time": "7/4 02:00", "lat": 12.7, "lon": 152.3, "p": 935, "w": 100, "cls": 5, "note": "升级台风并快速增强"}, {"t": 90, "time": "7/4 20:00", "lat": 12.6, "lon": 150.3, "p": 910, "w": 110, "cls": 5, "note": "接近峰值"}, {"t": 120, "time": "7/6 02:00", "lat": 14.0, "lon": 146.1, "p": 900, "w": 115, "cls": 5, "note": "生命史峰值 900hPa"}, {"t": 132, "time": "7/6 14:00", "lat": 14.9, "lon": 144.0, "p": 900, "w": 115, "cls": 5, "note": "维持超强并西行"}, {"t": 168, "time": "7/8 02:00", "lat": 16.8, "lon": 135.3, "p": 925, "w": 100, "cls": 5, "note": "副高南侧稳定西行"}, {"t": 192, "time": "7/9 02:00", "lat": 17.7, "lon": 130.8, "p": 925, "w": 100, "cls": 5, "note": "西行逼近菲律宾海西部"}, {"t": 216, "time": "7/10 02:00", "lat": 20.0, "lon": 128.3, "p": 945, "w": 80, "cls": 5, "note": "开始北折加速"}, {"t": 234, "time": "7/10 20:00", "lat": 22.8, "lon": 126.1, "p": 950, "w": 75, "cls": 5, "note": "东海加速北上"}, {"t": 246, "time": "7/11 08:00", "lat": 25.0, "lon": 124.6, "p": 950, "w": 75, "cls": 5, "note": "逼近浙闽近海"}, {"t": 258, "time": "7/11 20:00", "lat": 27.5, "lon": 121.9, "p": 955, "w": 70, "cls": 5, "note": "登陆前夕玉环沿海"}, {"t": 264, "time": "7/12 02:00", "lat": 28.6, "lon": 120.5, "p": 970, "w": 50, "cls": 4, "note": "登陆后减弱(玉环坎门)"}, {"t": 270, "time": "7/12 08:00", "lat": 30.1, "lon": 119.5, "p": 980, "w": 40, "cls": 3, "note": "深入浙皖"}, {"t": 282, "time": "7/12 20:00", "lat": 31.9, "lon": 118.2, "p": 990, "w": 35, "cls": 3, "note": "江淮残涡"}, {"t": 306, "time": "7/13 20:00", "lat": 34.9, "lon": 118.8, "p": 994, "w": 0, "cls": 2, "note": "北上黄淮"}, {"t": 330, "time": "7/14 20:00", "lat": 38.9, "lon": 124.6, "p": 994, "w": 0, "cls": 2, "note": "黄海近海残涡"}, {"t": 348, "time": "7/15 14:00", "lat": 41.2, "lon": 133.7, "p": 990, "w": 0, "cls": 6, "note": "温带变性消散"}],
       phases: [
         {
-          id: 'd1', t: 0, title: '① 生成与环境整理',
-          core: '2020年9月19–20日，扰动在日本以南、约21–24°N / 134–135°E 洋面组织成热带低压。此时西太平洋副高呈带状，主体偏东，引导气流偏弱偏北，系统以缓慢北—西北路径整理环流。',
-          secondary: 'β漂移使低压缓慢极向移动；周边垂直风切变中等偏低，有利于对流包裹低层涡旋，但高空流出通道尚不完整，故加强节奏偏慢。',
-          intensity: '海温约28–29°C，足以维持对流，但未进入黑潮主轴最暖核，因此早期以结构组织为主、爆发性增强并不突出。',
-          next: '一旦环流闭合并获得命名级风速，将在副高西侧偏南气流与弱西风带南缘之间，转为更清晰的北北东路径。'
+          id: 'b1', t: 0, title: '① 马里亚纳以东生成并命名',
+          core: '2026年6月30日–7月1日，扰动在约8.8°N / 164.5°E（马里亚纳以东远洋）组织。7–8月西北太平洋副热带高压异常强盛，呈东西向带状盘踞我国东部至日本以南。副高南侧偏东气流形成“大气传送带”，系统一经组织即被引导稳定西行。7月2日前后加强为热带风暴并获名「巴威」。',
+          secondary: '低纬高海温与较弱垂直风切变为初始涡度集中提供条件；β效应与季风槽残余有利于环流闭合，但早期移速由副高南侧急流主导，路径几乎笔直西行。',
+          intensity: '命名后快速加深：7月3日已达台风级，气压自998 hPa骤降至935 hPa量级，显示高热含量洋面与良好高空流出通道。',
+          next: '若副高脊线维持，巴威将继续沿副高南缘西进并可能达到超强台风。'
         },
         {
-          id: 'd2', t: 36, title: '② 命名加强 · 北北东缓移',
-          core: '9月21日前后 JMA 将其命名为「白海豚」(Dolphin)。副高西侧引导气流指向北北东，风暴沿着副高边缘缓慢北上，移速不快。',
-          secondary: '日本以南海域处于副高与大陆/中纬系统之间的相对弱梯度区，移速慢有利于继续组织，但也埋下后续“滞留/急转”的伏笔。',
-          intensity: '气压降至约996 hPa、风力达热带风暴级；云团变得更对称，但尚未达到台风阈值。',
-          next: '若副高东退或西风槽南逼，路径将更偏东；若水汽与流出改善，可继续加强为强热带风暴。'
+          id: 'b2', t: 90, title: '② 爆发增强 · 生命史峰值',
+          core: '7月4–6日巴威完成爆发性增强，JMA最佳路径显示最低中心气压达900 hPa、最大风速115 kt（约59 m/s），属超强台风。引导气流仍以副高南侧偏东—东南气流为主，路径稳定西行略北抬。',
+          secondary: '深对流核与眼墙结构成熟后，转向层加深，500–300 hPa引导与低层更一致；马里亚纳海域开阔无地形摩擦。',
+          intensity: '24小时气压降幅可达约55 hPa量级（Digital Typhoon统计最大降压），高空辐散与低层辐合耦合极强；随后略有波动但仍维持超强档。',
+          next: '继续沿副高南缘西进菲律宾海，强度在西行过程中缓慢调整。'
         },
         {
-          id: 'd3', t: 66, title: '③ 峰值 STS · 北上加速',
-          core: '9月22日白海豚达到生命史峰值（JMA：约975 hPa、50–60 kt，强热带风暴）。引导气流仍以副高西/西北侧为主，路径稳定北—北北东，移速较前一日加快。',
-          secondary: '中层转向气流加深，低层与500 hPa引导更一致；地形尚远，摩擦影响可忽略。',
-          intensity: '高空流出改善、垂直风切变暂时可控，对流核更紧实。HKO 亦记载其峰值中心附近持续风速约105 km/h。',
-          next: '逼近本州南方后，将逐渐感受到中纬西风带与高空槽的影响，东折与变性条件开始累积。'
+          id: 'b3', t: 168, title: '③ 副高南侧长途西行',
+          core: '7月7–9日，巴威在菲律宾海沿副高南侧“传送带”稳定西行，中心自约135°E西移至130°E附近，强度维持在台风—强台风档（约925–945 hPa）。浙江省气象台指出：生成时恰好处在副高南侧偏东气流上，因此走出西行路径。',
+          secondary: '移速偏快、属于“快进快出”型；鞍型场不明显，路径摆动较小。',
+          intensity: '西行途中略有减弱（眼墙调整/中等切变），但仍保持台风级核心，为登陆浙江保存动能。',
+          next: '接近琉球—东海后，副高西伸形态变化将使其转偏北分量，加速指向浙闽沿海。'
         },
         {
-          id: 'd4', t: 90, title: '④ 关东以东急转东折',
-          core: '9月23日，白海豚在本州南方至关东以东海域明显转为东—东北路径。副高东退/断裂使西侧偏南引导减弱，西风槽前西南西—西风引导接管，风暴“被拽”向日本以东洋面。',
-          secondary: '路径急转常伴随引导层转换：浅薄阶段更听低层，加深后更听500–300 hPa西风。白海豚在此阶段表现出典型的中纬槽前转向。',
-          intensity: '气压略回升至980–985 hPa，结构开始受到西风带垂直风切变增大的侵蚀。',
-          next: '东移后若陷入弱梯度“鞍型”区，移速会骤降，出现滞留摆动。'
+          id: 'b4', t: 234, title: '④ 东海加速北上逼近浙江',
+          core: '7月10–11日，巴威进入东海后北分量显著加大，自约23°N/126°E加速北上至浙闽近海。副高西侧转向气流与槽前西南—偏南引导共同作用，移速明显加快。',
+          secondary: '近岸浅水与陆地摩擦开始作用于外围环流，但核心仍在海上；地形诱生中尺度辐合将放大风雨。',
+          intensity: '中心气压约950–955 hPa、风力台风级；登陆前夕仍维持紧实结构。',
+          next: '即将在浙江玉环沿海登陆，登陆后迅速减弱并深入内陆。'
         },
         {
-          id: 'd5', t: 108, title: '⑤ 关东以东滞留减弱',
-          core: '9月23夜–24日，中心长期徘徊在约32.7–32.9°N、141–142°E（关东以东）。副高、大陆高压与西风槽之间形成鞍型场，引导风速很小，路径几乎停滞并略有南掉/东漂。',
-          secondary: '鞍型场滞留是白海豚最“戏剧”的转折之一：不是单纯直线东移，而是先被“卡住”，再被槽前气流带走。',
-          intensity: '切变增大、干冷空气渗透，对流核被撕裂，风力回落到热带风暴级并持续减弱。',
-          next: '西风槽完全接管后，将完成温带变性并加速北北东远去。'
+          id: 'b5', t: 264, title: '⑤ 玉环坎门登陆并深入内陆',
+          core: '据浙江省气象台/新华社：第9号台风「巴威」中心于7月11日23时20分前后在浙江台州玉环坎门登陆，登陆时中心附近最大风力13级（40 m/s）、中心最低气压955 hPa（台风级）。登陆后向西北深入浙皖，强度迅速减弱为热带风暴。报道称其一小时内发生两次登陆过程。',
+          secondary: '登陆后地形摩擦与水汽切断导致填塞加速；低层环流可继续北上，远距离水汽输送影响黄淮、华北乃至东北。',
+          intensity: 'JMA路径显示登陆后气压升至970–990 hPa，风力降至强热带风暴—热带风暴；残涡北上过程中对流不对称。',
+          next: '残涡继续北上黄淮—黄海一带，最终温带变性消散。'
         },
         {
-          id: 'd6', t: 114, title: '⑥ 温带变性与东北加速',
-          core: '9月24日 JMA 将其判定为温带气旋（Digital Typhoon class=6）。此后系统沿日本东岸—千岛近海加速北北东，进入西风带锋生区。',
-          secondary: '冷空气从西/西北侵入环流西侧，暖湿舌被抬离中心，典型温带变性（ET）结构成型。',
-          intensity: '中心气压不再是“热带深涡”逻辑，而是锋面气旋逻辑；局地大风大雨仍可能发生，但暖心台风结构已瓦解。',
-          next: '残涡继续向东北太平洋远去并逐渐填塞消散。'
-        },
-        {
-          id: 'd7', t: 168, title: '⑦ 远东消散',
-          core: '9月26–29日，温带残涡经千岛—远东洋面继续东北移，中心气压在990–1008 hPa间波动，最终失去热带气旋身份后的可辨识涡旋。',
-          secondary: '高纬强西风与海温降低使系统难以重整为热带或亚热带风暴。',
-          intensity: '以锋面云带和残余环流为主，影响转为远洋大浪与中高纬天气系统。',
-          next: '生命史结束。可切到「巴威」对比：白海豚是“日本以南转向—滞留—变性”，巴威是“东中国海北上登陆朝中边境”。'
+          id: 'b6', t: 306, title: '⑥ 残涡北上与温带变性',
+          core: '7月13–15日，低压残涡经黄淮转向黄海北部至日本海西侧，JMA于7月15日将其标注为温带气旋（class 6）。西风带与中纬斜压区接管引导，路径转为东北。',
+          secondary: '冷空气侵入使系统斜压化，暖心结构瓦解；移速加快、风雨带北抬。',
+          intensity: '中心气压回升至约990–994 hPa，已无台风级风力，但大范围降水风险仍在。',
+          next: '生命史结束。可切换至「白海豚」对比同一副高背景下的长途西行与更慢登陆过程。'
         }
       ]
     },
-    bavi: {
-      id: 'bavi',
-      title: '2020 第8号 · 巴威 (Bavi)',
-      short: '巴威',
-      emoji: '🌀',
-      intl: 'T2008 / 09W · PAGASA: Igme',
-      peak: 'TY · 950 hPa · ~44 m/s（JMA 10分钟；JTWC 一度达 CAT3 量级）',
-      note2015: '',
-      sources: 'JMA Best Track (Digital Typhoon 202008)；Wikipedia Typhoon Bavi (2020)；Frontiers Earth Science (2022) 关于中纬高空槽对巴威路径与强度影响的数值研究',
-      points: [
-        { t: 0,  time: '8/21 02:00', lat: 18.7, lon: 122.8, p: 1006, w: 0,  cls: 2, note: '菲律宾东北生成' },
-        { t: 12, time: '8/21 14:00', lat: 21.3, lon: 123.2, p: 1006, w: 0,  cls: 2, note: '北上组织' },
-        { t: 24, time: '8/22 08:00', lat: 23.4, lon: 122.6, p: 1000, w: 35, cls: 3, note: '命名巴威' },
-        { t: 36, time: '8/22 20:00', lat: 25.3, lon: 123.8, p: 990,  w: 55, cls: 4, note: '掠过琉球近海' },
-        { t: 48, time: '8/23 08:00', lat: 26.3, lon: 123.9, p: 990,  w: 55, cls: 4, note: '东中国海南部' },
-        { t: 60, time: '8/23 20:00', lat: 26.8, lon: 125.0, p: 985,  w: 60, cls: 4, note: '缓慢北东移' },
-        { t: 72, time: '8/24 08:00', lat: 27.3, lon: 126.1, p: 980,  w: 65, cls: 5, note: '升级为台风' },
-        { t: 84, time: '8/24 20:00', lat: 28.4, lon: 126.3, p: 970,  w: 70, cls: 5, note: '黑潮暖水加强' },
-        { t: 96, time: '8/25 08:00', lat: 29.2, lon: 125.7, p: 955,  w: 80, cls: 5, note: '显著增强' },
-        { t: 108,time: '8/25 20:00', lat: 30.6, lon: 125.2, p: 955,  w: 80, cls: 5, note: '转向偏北' },
-        { t: 120,time: '8/26 08:00', lat: 32.4, lon: 124.5, p: 950,  w: 85, cls: 5, note: '峰值·近济州' },
-        { t: 132,time: '8/26 20:00', lat: 35.0, lon: 124.4, p: 955,  w: 80, cls: 5, note: '黄海加速北上' },
-        { t: 144,time: '8/27 08:00', lat: 39.1, lon: 125.3, p: 980,  w: 55, cls: 4, note: '登陆朝鲜' },
-        { t: 150,time: '8/27 14:00', lat: 42.0, lon: 125.0, p: 992,  w: 0,  cls: 6, note: '东北变性' },
-        { t: 168,time: '8/28 08:00', lat: 45.0, lon: 126.1, p: 1002, w: 0,  cls: 6, note: '东北内地' },
-        { t: 192,time: '8/29 08:00', lat: 46.4, lon: 124.6, p: 1006, w: 0,  cls: 6, note: '填塞消散' }
-      ],
+    dolphin: {
+      id: 'dolphin', kind: 'typhoon',
+      title: '2026 第13号 · 白海豚 (Dolphin)',
+      short: '白海豚', emoji: '🐬',
+      intl: 'T2613 / 13W · Digital Typhoon 202613',
+      peak: '超强台风 · 915 hPa · ~57 m/s（JMA 10分钟 110 kt）',
+      note2015: '本复盘为2026年第13号台风「白海豚」，与2015/2020年同名台风无关。',
+      sources: 'JMA Best Track（Digital Typhoon 202613）；浙江省气象台：8月9日17:30前后以强台风级（14级/42 m/s、945 hPa）登陆玉环坎门；CMA：约18:40乐清翁垟二次登陆；新华社对比巴威/白海豚副高传送带机制。',
+      bounds: { lon0: 110, lon1: 185, lat0: 8, lat1: 36 },
+      points: [{"t": 0, "time": "7/26 20:00", "lat": 12.7, "lon": 181.3, "p": 1006, "w": 0, "cls": 7, "note": "日界线附近扰动"}, {"t": 12, "time": "7/27 08:00", "lat": 13.2, "lon": 178.4, "p": 1002, "w": 35, "cls": 3, "note": "命名为白海豚"}, {"t": 24, "time": "7/27 20:00", "lat": 13.5, "lon": 175.2, "p": 998, "w": 40, "cls": 3, "note": "西行组织加强"}, {"t": 48, "time": "7/28 20:00", "lat": 13.5, "lon": 170.7, "p": 975, "w": 75, "cls": 5, "note": "升级台风"}, {"t": 72, "time": "7/29 20:00", "lat": 15.2, "lon": 167.6, "p": 955, "w": 90, "cls": 5, "note": "继续西行增强"}, {"t": 84, "time": "7/30 08:00", "lat": 16.4, "lon": 165.7, "p": 915, "w": 110, "cls": 5, "note": "生命史峰值 915hPa"}, {"t": 96, "time": "7/30 20:00", "lat": 17.5, "lon": 163.9, "p": 915, "w": 110, "cls": 5, "note": "维持超强西行"}, {"t": 120, "time": "7/31 20:00", "lat": 19.2, "lon": 160.2, "p": 920, "w": 105, "cls": 5, "note": "长途奔袭西进"}, {"t": 144, "time": "8/1 20:00", "lat": 21.6, "lon": 156.2, "p": 935, "w": 95, "cls": 5, "note": "副高南侧西偏北"}, {"t": 168, "time": "8/2 20:00", "lat": 23.6, "lon": 150.8, "p": 945, "w": 85, "cls": 5, "note": "强度波动(眼墙置换期)"}, {"t": 192, "time": "8/3 20:00", "lat": 25.0, "lon": 145.7, "p": 950, "w": 80, "cls": 5, "note": "接近日本以南洋面"}, {"t": 216, "time": "8/4 20:00", "lat": 25.2, "lon": 140.6, "p": 935, "w": 90, "cls": 5, "note": "西进并再增强"}, {"t": 240, "time": "8/5 20:00", "lat": 26.0, "lon": 136.2, "p": 940, "w": 85, "cls": 5, "note": "进入琉球海域"}, {"t": 264, "time": "8/6 20:00", "lat": 26.5, "lon": 131.4, "p": 950, "w": 70, "cls": 5, "note": "东海缓慢西行"}, {"t": 288, "time": "8/7 20:00", "lat": 27.2, "lon": 127.2, "p": 945, "w": 85, "cls": 5, "note": "强度拉锯"}, {"t": 312, "time": "8/8 20:00", "lat": 27.0, "lon": 124.8, "p": 945, "w": 75, "cls": 5, "note": "逼近浙江沿海减速"}, {"t": 324, "time": "8/9 08:00", "lat": 27.8, "lon": 123.2, "p": 950, "w": 70, "cls": 5, "note": "登陆前夕"}, {"t": 336, "time": "8/9 20:00", "lat": 28.1, "lon": 120.8, "p": 965, "w": 65, "cls": 5, "note": "登陆浙江玉环前后"}, {"t": 342, "time": "8/10 02:00", "lat": 27.7, "lon": 119.6, "p": 980, "w": 45, "cls": 3, "note": "二次登陆后减弱"}, {"t": 348, "time": "8/10 08:00", "lat": 28.2, "lon": 118.6, "p": 988, "w": 0, "cls": 2, "note": "深入浙闽赣"}, {"t": 360, "time": "8/10 20:00", "lat": 29.7, "lon": 117.0, "p": 992, "w": 0, "cls": 2, "note": "内陆填塞"}, {"t": 384, "time": "8/11 20:00", "lat": 30.6, "lon": 113.1, "p": 996, "w": 0, "cls": 2, "note": "江汉残涡"}, {"t": 414, "time": "8/13 02:00", "lat": 28.4, "lon": 116.0, "p": 998, "w": 0, "cls": 2, "note": "消散阶段"}],
       phases: [
         {
-          id: 'b1', t: 0, title: '① 菲律宾以东生成',
-          core: '2020年8月20–21日，低压在菲律宾群岛东北洋面组织（JMA 最初点约18.7°N, 122.8°E）。副高呈带状位于其北侧，引导气流偏北—北北东，系统离开低纬后进入东中国海—琉球西侧通道。',
-          secondary: '季风槽/东风波扰动提供初始涡度；低层水汽充沛，有利于对流爆发。',
-          intensity: '初期为热带低压，海温高、切变不大，具备快速组织潜力。',
-          next: '命名后将沿副高南缘/西缘北上，并在琉球—东中国海获得黑潮暖水能量。'
+          id: 'd1', t: 0, title: '① 日界线附近生成 · 超长西行起点',
+          core: '2026年7月26–27日，白海豚在约12.7°N / 181°E（日界线附近，较巴威生成点更偏东）组织并命名。新华社引浙江省气象台：它与巴威同样处在强盛副高南侧偏东“大气传送带”上，因此长途西行；但生成更偏东，海上续航更久。',
+          secondary: '初始移速西行，β漂移提供缓慢北抬；广阔暖池为其后续爆发增强预留时间。',
+          intensity: '命名后迅速加强，7月28日已达台风级（约975 hPa / 75 kt）。',
+          next: '在高海温远洋将继续爆发增强，可能达到超强台风并多次眼墙置换。'
         },
         {
-          id: 'b2', t: 24, title: '② 命名并掠过台湾/琉球近海',
-          core: '8月22日 JMA 命名「巴威」。路径先略偏北再转向北东，贴着台湾以东、琉球西侧北上。副高西伸脊点与其相对位置决定了“贴岸但不登陆台湾”的走法。',
-          secondary: '地形摩擦尚弱；岛屿与狭窄海域造成的中尺度扰动可带来路径小幅摆动。',
-          intensity: '迅速升至热带风暴并很快达强热带风暴（约990 hPa、55 kt），对流包裹改善。',
-          next: '进入东中国海后，若切变保持偏弱且海温高，将迎来台风级加强窗口。'
+          id: 'd2', t: 84, title: '② 爆发增强达峰值 · 眼墙置换拉锯',
+          core: '7月30日前后白海豚达到生命史峰值：JMA 915 hPa、110 kt。新华社指出其生命史中多次眼墙置换，强度在强台风与超强台风之间反复拉锯，环流直径一度超过1000公里，并与西南季风对接，水汽通道通畅。',
+          secondary: '庞大环流使其转向层更深，但仍受副高南侧东风带约束，整体西行略北抬。',
+          intensity: '峰值后维持超强—强台风档西进，强度波动对应眼墙置换周期。',
+          next: '继续沿副高南缘奔袭琉球—东海，接近我国东部沿海。'
         },
         {
-          id: 'b3', t: 72, title: '③ 东中国海升级台风 · 黑潮助攻',
-          core: '8月24日巴威正式达台风级。此时它位于副高西南侧，引导气流转为更偏北分量；东中国海/黑潮延伸体提供高海温与高海洋热含量，支撑深层对流。',
-          secondary: '垂直风切变暂时不大，高空流出较好；强度与路径开始“互相耦合”——更深涡旋更听从中高层引导。',
-          intensity: '气压一路降至970 hPa以下，风力达台风级并继续增强。',
-          next: '副高若东退或西风槽东移，北上通道将被彻底打开，移速将加快。'
+          id: 'd3', t: 216, title: '③ 西进琉球海域 · 强度再波动',
+          core: '8月4–7日，白海豚西进至140°E–127°E一带（日本以南至琉球），强度在约935–950 hPa之间波动，多次出现再增强。引导气流仍以副高南侧为主，路径西—西偏北。',
+          secondary: '岛屿链与中尺度环境可引起短时路径摆动；环流大、移速相对巴威偏慢。',
+          intensity: '眼墙置换与季风水汽使其风雨圈偏大，极端短时强降水潜力高。',
+          next: '接近东海时副高若减弱断裂，移速将进一步放缓，登陆风雨更持久。'
         },
         {
-          id: 'b4', t: 120, title: '④ 峰值强度 · 济州附近急转北上',
-          core: '8月26日前后巴威达到峰值（JMA：950 hPa、约85 kt）。路径在东中国海—黄海由北东转为更明显的偏北，直指朝鲜半岛西部。副高东退/减弱与中纬西风槽逼近，使引导气流转为槽前西南—南风主导的“北上加速”。',
-          secondary: 'Frontiers (2022) 数值研究强调：中纬高空槽/切断低压可通过改变高空流出与引导气流，显著调制巴威的路径与强度；槽前抽吸有利于北上，但干冷空气侵入也会在后期导致迅速减弱。',
-          intensity: '峰值后很快面临高纬切变与较凉海水，强度开始下降，但环流仍深。',
-          next: '黄海北上登陆前后，冷空气与地形摩擦将使其快速减弱并启动温带变性。'
+          id: 'd4', t: 312, title: '④ 副高减弱断裂 · 东海减速逼近',
+          core: '8月8–9日白天，白海豚在东海西行逼近浙江。新华社引周玲丽：接近东海时恰逢副热带高压有所减弱断裂，引导气流不稳定，移速放缓（约15–20 km/h），“走得慢”意味着累计风雨更大。中央气象台一度发布台风红色预警。',
+          secondary: '鞍型场/断裂副高使路径摆动与减速并存；近岸地形摩擦作用于庞大外围环流。',
+          intensity: '登陆前仍维持强台风级核心（中方登陆评定14级/945 hPa），结构不对称但动能充足。',
+          next: '即将在玉环—乐清一带双登陆，随后减弱深入内陆。'
         },
         {
-          id: 'b5', t: 144, title: '⑤ 登陆朝鲜平安北道 · 扫入东北',
-          core: '约 8月27日 00:30 UTC（北京时间约08:30），减弱中的巴威在朝鲜平安北道一带登陆（近中朝边境/丹东方向）。登陆后穿越半岛北部进入中国东北，迅速转为温带气旋。',
-          secondary: '地形摩擦、水汽切断、干冷空气卷夹三重打击；引导层完全被西风槽接管，路径继续偏北并略折向东北内地。',
-          intensity: '登陆时已明显减弱（JMA 约980 hPa、55 kt量级），数小时内失去热带结构。',
-          next: '东北地区将经历一次温带气旋式的风雨过程，随后系统填塞。'
+          id: 'd5', t: 336, title: '⑤ 玉环坎门登陆 · 乐清二次登陆',
+          core: '浙江省气象台：第13号台风「白海豚」中心于8月9日17时30分前后在台州玉环市坎门街道沿海登陆，登陆时强台风级、14级（42 m/s）、945 hPa。CMA英文稿：约18:40在温州乐清市翁垟街道沿海二次登陆。登陆后向西偏北减弱。',
+          secondary: '双登陆间隔短，风雨在浙东南叠加；庞大环流使浙北、苏沪亦受外围影响。',
+          intensity: '登陆后迅速降为热带风暴并填塞（JMA路径气压升至980–992 hPa）。',
+          next: '残涡西进江西北部—湖北一带填塞消散。'
         },
         {
-          id: 'b6', t: 168, title: '⑥ 东北填塞消散',
-          core: '8月27夜–29日，温带残涡在东北—内蒙古东部一带回旋填塞，气压回升至1000 hPa以上，环流瓦解。',
-          secondary: '陆面摩擦与冷空气 wrapping 使云系锋面化后迅速衰减。',
-          intensity: '影响转为区域性降水与阵风，不再具备台风暖心结构。',
-          next: '可对比「白海豚」：巴威是“副高引导北上→槽前加速→登陆朝鲜→东北变性”；白海豚是“日本以南北上→槽前东折→关东以东滞留→海上变性”。'
+          id: 'd6', t: 360, title: '⑥ 内陆残涡填塞消散',
+          core: '8月10–12日，低压残涡西进至赣鄂湘交界一带并逐渐填塞，JMA路径终点约28.4°N / 116°E、998 hPa。与巴威残涡北上黄淮不同，白海豚登陆后整体更偏西深入内陆。',
+          secondary: '水汽与地形抬升仍可造成流域性暴雨，但系统已无台风级风力。',
+          intensity: '暖心瓦解、气压回升，生命史结束。',
+          next: '对比巴威：同为副高传送带西行并登陆玉环，但白海豚生成更东、移速更慢、环流更大、登陆更强。'
+        }
+      ]
+    },
+    zhengzhou: {
+      id: 'zhengzhou', kind: 'rain',
+      title: '2021 郑州「7·20」特大暴雨',
+      short: '郑州7·20', emoji: '🌧️',
+      intl: '「21·7」河南极端暴雨 · 郑州国家气象站',
+      peak: '小时雨强 201.9 mm（7/20 16–17时）· 最大24h 645.6 mm',
+      note2015: '数据引自中国气象局公开披露及国务院河南郑州“7·20”特大暴雨灾害调查报告相关公开内容；小时序列参考郑州国家站公开图表。',
+      sources: '国务院调查报告（应急管理部公开）；中国气象局；维基百科汇总的郑州国家站小时雨量（含16–17时201.9 mm）；水汽机制参见IAP/JGR等关于烟花+副高与查帕卡远距离水汽输送研究。',
+      bounds: { lon0: 105, lon1: 130, lat0: 20, lat1: 42 },
+      points: [{"t": 0, "time": "7/17 00:00", "lat": 34.72, "lon": 113.65, "p": 1008, "w": 0, "cls": 2, "rain": 0, "note": "降水酝酿开始"}, {"t": 24, "time": "7/18 00:00", "lat": 34.72, "lon": 113.65, "p": 1006, "w": 0, "cls": 2, "rain": 5, "note": "水汽通道建立"}, {"t": 48, "time": "7/19 00:00", "lat": 34.72, "lon": 113.65, "p": 1004, "w": 0, "cls": 3, "rain": 20, "note": "暴雨逐渐加强"}, {"t": 62, "time": "7/19 14:00", "lat": 34.72, "lon": 113.65, "p": 1002, "w": 0, "cls": 3, "rain": 40, "note": "19日午后雨势加大"}, {"t": 72, "time": "7/20 00:00", "lat": 34.72, "lon": 113.65, "p": 1000, "w": 0, "cls": 4, "rain": 55, "note": "20日凌晨持续暴雨"}, {"t": 82, "time": "7/20 10:00", "lat": 34.72, "lon": 113.65, "p": 998, "w": 0, "cls": 4, "rain": 80, "note": "上午对流组织"}, {"t": 86, "time": "7/20 14:00", "lat": 34.72, "lon": 113.65, "p": 996, "w": 0, "cls": 5, "rain": 120, "note": "午后雨带合并"}, {"t": 87, "time": "7/20 15:00", "lat": 34.72, "lon": 113.65, "p": 995, "w": 0, "cls": 5, "rain": 160, "note": "15–16时 60.6mm"}, {"t": 88, "time": "7/20 16:00", "lat": 34.72, "lon": 113.65, "p": 994, "w": 0, "cls": 5, "rain": 201.9, "note": "16–17时 201.9mm 破纪录"}, {"t": 89, "time": "7/20 17:00", "lat": 34.72, "lon": 113.65, "p": 994, "w": 0, "cls": 5, "rain": 48.3, "note": "极值小时后仍暴雨"}, {"t": 92, "time": "7/20 20:00", "lat": 34.72, "lon": 113.65, "p": 996, "w": 0, "cls": 4, "rain": 25, "note": "夜间持续强降水"}, {"t": 100, "time": "7/21 04:00", "lat": 34.72, "lon": 113.65, "p": 998, "w": 0, "cls": 4, "rain": 15, "note": "24h累计达645.6mm"}, {"t": 108, "time": "7/21 12:00", "lat": 35.3, "lon": 113.9, "p": 999, "w": 0, "cls": 3, "rain": 10, "note": "雨带北抬新乡鹤壁"}, {"t": 120, "time": "7/22 00:00", "lat": 35.5, "lon": 114.2, "p": 1002, "w": 0, "cls": 2, "rain": 3, "note": "过程减弱收尾"}, {"t": 132, "time": "7/22 12:00", "lat": 35.6, "lon": 114.3, "p": 1005, "w": 0, "cls": 2, "rain": 0, "note": "强降水基本结束"}],
+      phases: [
+        {
+          id: 'z1', t: 0, title: '① 异常环流与水汽引擎启动',
+          core: '2021年7月中旬，西太平洋副热带高压异常偏北偏强。第6号台风「烟花」(In-Fa) 在东海一带活动，其与副高之间形成强盛东南—偏东低空急流；南海第7号台风「查帕卡」(Cempaka) 同时引导偏南气流。两条水汽输送带在黄淮—河南上空汇合，为中国气象局所称「21·7」河南极端暴雨提供超级水汽引擎。',
+          secondary: '河南地处太行山、伏牛山与嵩山围合的喇叭口地形：偏东暖湿气流在山地迎风坡被迫抬升，边界层风速辐合增强。',
+          intensity: '7月17日起郑州及周边开始出现降水并逐步加强；全省多站连续暴雨。',
+          next: '水汽通量持续加大，黄淮低涡与切变线将停滞，雨带在郑州附近列车效应叠加。'
+        },
+        {
+          id: 'z2', t: 48, title: '② 黄淮低涡停滞 · 雨带列车效应',
+          core: '7月19–20日，黄淮低涡/切变线在河南中北部缓慢移动甚至停滞，中尺度对流系统（MCS）沿急流入口区反复生成东移，形成“列车效应”：多单体对流连续扫过同一区域。',
+          secondary: '地形强迫使气流在郑州西侧山地前减速辐合；冷池出流边界触发新生对流，维持雨带几乎原地踏步。',
+          intensity: '郑州19日14时至20日14时平均降水量达253 mm（公开报道）。过程累计雨量快速攀升。',
+          next: '20日午后对流合并，16–17时将出现大陆小时雨强纪录级爆发。'
+        },
+        {
+          id: 'z3', t: 86, title: '③ 16–17时极端暴雨核 · 201.9 mm/h',
+          core: '7月20日16时至17时，郑州国家气象站测得小时雨量201.9 mm，突破中国大陆有气象记录以来小时雨强极值（国务院调查报告及中国气象局公开披露）。同日15–16时已达60.6 mm，显示极端雨核在合并停滞阶段突然加强。',
+          secondary: '中尺度上：孤立强对流与雨带合并、低空急流核耦合、山地喇叭口辐合抬升叠加；低层高比湿（925 hPa ≥15 g/kg量级）使降水效率极高。',
+          intensity: '据公开资料：7月17日20时–20日20时郑州三天雨量617.1 mm；20日04时–21日04时最大24小时雨量645.6 mm，接近当地年平均降水量（约640.8 mm）。',
+          next: '极值小时后雨势仍强，城市内涝与地铁/隧道等次生灾害风险急剧升高。'
+        },
+        {
+          id: 'z4', t: 100, title: '④ 雨带北抬 · 新乡鹤壁持续极端',
+          core: '7月21日，强降水中心北抬至新乡、鹤壁一带；牧野站等出现2小时267.4 mm量级降水。双台风远距离水汽输送与副高南侧急流仍维持，系统缓慢东移北抬。',
+          secondary: '太行山东麓迎风坡持续抬升，鹤壁等地过程累计面雨量居全省前列。',
+          intensity: '河南多个国家级气象站刷新建站以来日/三日降水极值。',
+          next: '22日起环流调整，水汽通道减弱，强降水过程收尾。'
+        },
+        {
+          id: 'z5', t: 120, title: '⑤ 过程减弱与复盘启示',
+          core: '7月22日前后，随着烟花东移、副高形态调整，偏东急流减弱，河南强降水过程趋于结束。国务院调查报告系统复盘了「7·20」灾害的极端性、致灾链条与城市防洪薄弱环节。',
+          secondary: '气象学启示：远距离台风水汽+异常偏北副高+地形喇叭口+中尺度停滞，可在内陆城市群制造“年雨量级别”的短时降水。',
+          intensity: '郑州国家站小时/24小时雨量均破1951年建站以来纪录。',
+          next: '可切换至2026「巴威」「白海豚」对比副高传送带与登陆台风路径机制。'
         }
       ]
     }
   };
 
   let stormId = 'bavi';
-  let scrub = 0; // 0..1000
-  let playing = false;
-  let raf = 0;
-  let canvas = null;
-  let rootEl = null;
-  let lastTick = 0;
+  let scrub = 0, playing = false, raf = 0, canvas = null, rootEl = null;
 
   function storm() { return STORMS[stormId]; }
-  function maxT() {
-    const pts = storm().points;
-    return pts[pts.length - 1].t;
-  }
-  function scrubToT(s) {
-    return (s / 1000) * maxT();
-  }
+  function maxT() { const pts = storm().points; return pts[pts.length - 1].t; }
+  function scrubToT(s) { return (s / 1000) * maxT(); }
 
   function interpAt(tVal) {
     const pts = storm().points;
-    if (tVal <= pts[0].t) return { ...pts[0], g: gradeFrom(pts[0].cls, pts[0].p, pts[0].w) };
-    if (tVal >= pts[pts.length - 1].t) {
-      const p = pts[pts.length - 1];
-      return { ...p, g: gradeFrom(p.cls, p.p, p.w) };
+    const kind = storm().kind;
+    function pack(p) {
+      if (kind === 'rain') {
+        return Object.assign({}, p, { g: rainGrade(p.rain || 0), w: 0 });
+      }
+      return Object.assign({}, p, { g: gradeFrom(p.cls, p.p, p.w) });
     }
+    if (tVal <= pts[0].t) return pack(pts[0]);
+    if (tVal >= pts[pts.length - 1].t) return pack(pts[pts.length - 1]);
     let i = 0;
     while (i < pts.length - 1 && pts[i + 1].t < tVal) i++;
     const a = pts[i], b = pts[i + 1];
     const u = (tVal - a.t) / (b.t - a.t);
     const lerp = (x, y) => x + (y - x) * u;
-    const p = Math.round(lerp(a.p, b.p));
-    const w = Math.round(lerp(a.w, b.w));
-    const cls = u < 0.5 ? a.cls : b.cls;
-    return {
-      t: tVal,
-      time: u < 0.5 ? a.time : b.time,
-      lat: lerp(a.lat, b.lat),
-      lon: lerp(a.lon, b.lon),
-      p, w, cls,
+    const base = {
+      t: tVal, time: u < 0.5 ? a.time : b.time,
+      lat: lerp(a.lat, b.lat), lon: lerp(a.lon, b.lon),
+      p: Math.round(lerp(a.p, b.p)),
+      w: Math.round(lerp(a.w || 0, b.w || 0)),
+      cls: u < 0.5 ? a.cls : b.cls,
       note: u < 0.5 ? a.note : b.note,
-      g: gradeFrom(cls, p, w),
+      rain: lerp(a.rain || 0, b.rain || 0),
       u, i
     };
+    return pack(base);
   }
 
   function phaseAt(tVal) {
@@ -232,192 +236,275 @@
     return cur;
   }
 
-  // Map projection: NW Pacific
-  const LON0 = 115, LON1 = 165, LAT0 = 15, LAT1 = 52;
-  function xy(lon, lat, w, h, pad) {
-    pad = pad || 18;
-    const x = pad + ((lon - LON0) / (LON1 - LON0)) * (w - pad * 2);
-    const y = pad + ((LAT1 - lat) / (LAT1 - LAT0)) * (h - pad * 2);
+  function mapBounds() {
+    const b = storm().bounds;
+    return { lon0: b.lon0, lon1: b.lon1, lat0: b.lat0, lat1: b.lat1 };
+  }
+
+  function xy(lon, lat, w, h) {
+    const b = mapBounds();
+    const pad = 8;
+    const x = pad + ((lon - b.lon0) / (b.lon1 - b.lon0)) * (w - pad * 2);
+    const y = pad + ((b.lat1 - lat) / (b.lat1 - b.lat0)) * (h - pad * 2);
     return [x, y];
   }
 
-  function drawMap(ctx, w, h, cur) {
-    // ocean
-    const og = ctx.createLinearGradient(0, 0, 0, h);
-    og.addColorStop(0, '#071525'); og.addColorStop(1, '#0a1f33');
-    ctx.fillStyle = og; ctx.fillRect(0, 0, w, h);
-
-    // Kuroshio warm ribbon (schematic)
-    ctx.strokeStyle = 'rgba(251,146,60,0.35)'; ctx.lineWidth = 10;
-    ctx.beginPath();
-    let [kx, ky] = xy(122, 22, w, h);
-    ctx.moveTo(kx, ky);
-    [[126, 26], [129, 30], [132, 34], [138, 36], [145, 38]].forEach(([lo, la]) => {
-      const p = xy(lo, la, w, h); ctx.lineTo(p[0], p[1]);
-    });
-    ctx.stroke();
-    U().label(ctx, '黑潮暖流示意', xy(132, 33, w, h)[0], xy(132, 33, w, h)[1] - 8, '#fdba74', 9);
-
-    // graticule
-    ctx.strokeStyle = 'rgba(148,163,184,0.15)'; ctx.lineWidth = 1;
-    for (let lon = 120; lon <= 160; lon += 10) {
-      const [x1, y1] = xy(lon, LAT0, w, h), [x2, y2] = xy(lon, LAT1, w, h);
-      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-      U().label(ctx, lon + '°E', x1 + 2, h - 6, '#64748b', 8);
-    }
-    for (let lat = 20; lat <= 50; lat += 10) {
-      const [x1, y1] = xy(LON0, lat, w, h), [x2, y2] = xy(LON1, lat, w, h);
-      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-      U().label(ctx, lat + '°N', 4, y1 - 2, '#64748b', 8);
-    }
-
-    // land masses (schematic polygons)
-    function poly(pts, fill) {
-      ctx.fillStyle = fill;
+  function drawCoast(ctx, w, h) {
+    const coast = global.WXCoast;
+    if (!coast || !coast.LAND) return;
+    const b = mapBounds();
+    ctx.fillStyle = 'rgba(22, 78, 62, 0.72)';
+    ctx.strokeStyle = 'rgba(110, 231, 183, 0.85)';
+    ctx.lineWidth = 1.05;
+    for (const ring of coast.LAND) {
+      let any = false;
+      for (let i = 0; i < ring.length; i++) {
+        const lon = ring[i][0], lat = ring[i][1];
+        if (lon >= b.lon0 - 1 && lon <= b.lon1 + 1 && lat >= b.lat0 - 1 && lat <= b.lat1 + 1) { any = true; break; }
+      }
+      if (!any) continue;
       ctx.beginPath();
-      pts.forEach((p, i) => {
-        const [x, y] = xy(p[0], p[1], w, h);
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      });
-      ctx.closePath(); ctx.fill();
+      for (let i = 0; i < ring.length; i++) {
+        const pt = xy(ring[i][0], ring[i][1], w, h);
+        if (i === 0) ctx.moveTo(pt[0], pt[1]); else ctx.lineTo(pt[0], pt[1]);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
     }
-    // China coast-ish
-    poly([[115, 20], [118, 22], [120, 26], [121, 30], [119, 34], [117, 38], [115, 42], [115, 20]], 'rgba(34,70,40,0.55)');
-    // Korea
-    poly([[124.5, 34], [126.5, 34.5], [129.5, 35.5], [129, 38], [127, 40], [124.5, 40], [124, 37], [124.5, 34]], 'rgba(40,80,48,0.65)');
-    // Japan arcs
-    poly([[130, 31], [131, 33], [135, 34], [140, 36], [141, 38], [140, 41], [142, 43], [145, 43], [146, 41], [142, 38], [139, 35], [135, 33], [131, 31]], 'rgba(40,80,48,0.55)');
-    // Taiwan
-    poly([[120, 22], [121, 22], [121.5, 24], [121, 25.5], [120, 25], [120, 22]], 'rgba(40,80,48,0.7)');
-    U().label(ctx, '中国', xy(116, 32, w, h)[0], xy(116, 32, w, h)[1], '#86efac', 9);
-    U().label(ctx, '朝鲜半岛', xy(126.2, 38.5, w, h)[0], xy(126.2, 38.5, w, h)[1], '#86efac', 8);
-    U().label(ctx, '日本', xy(138, 37, w, h)[0], xy(138, 37, w, h)[1], '#86efac', 9);
-    U().label(ctx, '台湾', xy(119.2, 23.5, w, h)[0], xy(119.2, 23.5, w, h)[1], '#86efac', 8);
-
-    // subtropical high overlay — morphs with scrub phase
-    const ph = phaseAt(cur.t);
-    const phaseIdx = storm().phases.findIndex(p => p.id === ph.id);
-    drawSubhigh(ctx, w, h, stormId, phaseIdx, cur);
-    drawTrough(ctx, w, h, stormId, phaseIdx, cur);
-    drawSteerArrow(ctx, w, h, stormId, phaseIdx, cur);
-
-    // full track
-    const pts = storm().points;
-    ctx.lineWidth = 2.5;
-    for (let i = 0; i < pts.length - 1; i++) {
-      const a = pts[i], b = pts[i + 1];
-      const ga = gradeFrom(a.cls, a.p, a.w);
-      ctx.strokeStyle = gradeColor(ga);
-      const [x1, y1] = xy(a.lon, a.lat, w, h);
-      const [x2, y2] = xy(b.lon, b.lat, w, h);
-      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-    }
-    // milestone dots
-    pts.forEach((p, i) => {
-      const [x, y] = xy(p.lon, p.lat, w, h);
-      const g = gradeFrom(p.cls, p.p, p.w);
-      ctx.fillStyle = gradeColor(g);
-      ctx.beginPath(); ctx.arc(x, y, (i === 0 || i === pts.length - 1) ? 4 : 2.8, 0, Math.PI * 2); ctx.fill();
-    });
-
-    // current vortex
-    const [cx, cy] = xy(cur.lon, cur.lat, w, h);
-    const R = 8 + (cur.w || (1010 - cur.p) * 0.15) * 0.25;
-    ctx.strokeStyle = gradeColor(cur.g);
-    ctx.fillStyle = 'rgba(255,255,255,0.12)';
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.arc(cx, cy, R * 1.6, 0, Math.PI * 2);
-    ctx.strokeStyle = gradeColor(cur.g) + '88'; ctx.stroke();
-    // spin mark
-    const ang = performance.now() / 400;
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(cx, cy, R * 0.7, ang, ang + 1.8); ctx.stroke();
-
-    // bubble annotation
-    const bubble = cur.note || ph.title;
-    ctx.fillStyle = 'rgba(8,16,32,0.75)';
-    const bw = Math.min(w * 0.55, 200);
-    ctx.fillRect(cx + 10, cy - 28, bw, 22);
-    U().label(ctx, bubble, cx + 14, cy - 13, '#eab866', 10);
-
-    U().label(ctx, storm().short + ' · JMA最佳路径复盘（时间UTC+8）', 10, 14, '#e2e8f0', 10);
   }
 
-  function drawSubhigh(ctx, w, h, id, phaseIdx, cur) {
-    // schematic 5880-like polygon that shifts by phase
-    let lonC = 145, latC = 28, rx = 18, ry = 8;
-    if (id === 'bavi') {
-      lonC = 140 - phaseIdx * 2.2; latC = 30 + phaseIdx * 0.8; rx = 16 + phaseIdx; ry = 7;
-      if (phaseIdx >= 3) { lonC = 148; latC = 32; rx = 14; } // retreat east
-      if (phaseIdx >= 4) { lonC = 152; latC = 30; rx = 12; }
-    } else {
-      lonC = 148 - phaseIdx * 1.5; latC = 27 + phaseIdx * 1.2; rx = 15; ry = 7;
-      if (phaseIdx >= 3) { lonC = 152; latC = 29; rx = 12; }
-      if (phaseIdx >= 4) { lonC = 155; latC = 28; rx = 10; }
-    }
-    ctx.fillStyle = 'rgba(248,113,113,0.12)';
-    ctx.strokeStyle = 'rgba(248,113,113,0.55)';
-    ctx.lineWidth = 1.5;
+  function drawTerrainHenan(ctx, w, h) {
+    // Taihang / Funiu / Songshan schematic ridge bands (orographic barrier)
+    const ridges = [
+      { name: '太行山', pts: [[113.2,38.5],[113.5,37.2],[113.8,36.2],[114.0,35.5]] },
+      { name: '伏牛山', pts: [[110.8,34.2],[111.6,33.8],[112.4,33.5],[113.0,33.4]] },
+      { name: '嵩山', pts: [[112.9,34.55],[113.1,34.5],[113.3,34.48]] }
+    ];
+    ridges.forEach(function (r) {
+      ctx.strokeStyle = 'rgba(180,140,80,0.75)'; ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      r.pts.forEach(function (p, i) {
+        const q = xy(p[0], p[1], w, h);
+        if (i === 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]);
+      });
+      ctx.stroke();
+      const mid = r.pts[Math.floor(r.pts.length / 2)];
+      const m = xy(mid[0], mid[1], w, h);
+      U().label(ctx, r.name, m[0] - 14, m[1] - 6, '#fcd34d', 9);
+    });
+    U().label(ctx, '喇叭口地形', xy(113.2, 34.9, w, h)[0], xy(113.2, 34.9, w, h)[1], '#fde68a', 9);
+  }
+
+  function drawRainSystems(ctx, w, h, cur, phaseIdx) {
+    // Subtropical high
+    let lonC = 128, latC = 32, rx = 10, ry = 5;
+    if (phaseIdx >= 2) { lonC = 126; latC = 33; rx = 11; }
+    if (phaseIdx >= 3) { lonC = 125; latC = 33.5; rx = 10; }
+    ctx.fillStyle = 'rgba(248,113,113,0.14)';
+    ctx.strokeStyle = 'rgba(248,113,113,0.6)'; ctx.lineWidth = 1.5;
     ctx.beginPath();
     for (let i = 0; i <= 40; i++) {
       const a = (i / 40) * Math.PI * 2;
-      const [x, y] = xy(lonC + Math.cos(a) * rx, latC + Math.sin(a) * ry, w, h);
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      const p = xy(lonC + Math.cos(a) * rx, latC + Math.sin(a) * ry, w, h);
+      if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
     }
     ctx.closePath(); ctx.fill(); ctx.stroke();
-    const [hx, hy] = xy(lonC, latC, w, h);
-    ctx.fillStyle = '#f87171';
-    ctx.font = 'bold 14px sans-serif';
-    ctx.fillText('H', hx - 6, hy + 5);
-    U().label(ctx, '副高(示意5880)', hx - 28, hy + 18, '#fca5a5', 8);
+    const hp = xy(lonC, latC, w, h);
+    ctx.fillStyle = '#f87171'; ctx.font = 'bold 13px sans-serif';
+    ctx.fillText('H', hp[0] - 5, hp[1] + 4);
+    U().label(ctx, '异常偏北副高', hp[0] - 28, hp[1] + 16, '#fca5a5', 8);
+
+    // Typhoon In-Fa (East China Sea) & Cempaka (SCS) markers
+    const infa = xy(124.5, 28.5 - phaseIdx * 0.3, w, h);
+    const cem = xy(114.5, 18.5 + phaseIdx * 0.2, w, h);
+    ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(infa[0], infa[1], 10, 0, Math.PI * 2); ctx.stroke();
+    U().label(ctx, '台风烟花', infa[0] - 18, infa[1] + 18, '#fdba74', 9);
+    ctx.strokeStyle = '#38bdf8';
+    ctx.beginPath(); ctx.arc(cem[0], cem[1], 8, 0, Math.PI * 2); ctx.stroke();
+    U().label(ctx, '查帕卡', cem[0] - 14, cem[1] + 16, '#7dd3fc', 9);
+
+    // Moisture transport corridors (thick cyan/blue flowing arrows into Henan)
+    const zz = xy(113.65, 34.72, w, h);
+    U().arrow(ctx, infa[0] - 8, infa[1] - 6, zz[0] + 8, zz[1] + 6, '#22d3ee', 3.2);
+    U().arrow(ctx, cem[0] + 6, cem[1] - 4, zz[0] - 4, zz[1] + 10, '#38bdf8', 2.6);
+    U().label(ctx, '偏东低空急流水汽带', xy(118, 31.5, w, h)[0], xy(118, 31.5, w, h)[1], '#67e8f9', 9);
+    U().label(ctx, '南海偏南水汽', xy(116, 24, w, h)[0], xy(116, 24, w, h)[1], '#7dd3fc', 8);
+
+    // Huang-Huai vortex / shear
+    const vor = xy(114.2, 35.2, w, h);
+    ctx.strokeStyle = 'rgba(167,139,250,0.85)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(vor[0], vor[1], 14, 0, Math.PI * 2); ctx.stroke();
+    U().label(ctx, '黄淮低涡/切变', vor[0] - 26, vor[1] - 18, '#c4b5fd', 8);
+
+    // MCS radar-like bloom over Zhengzhou scaling with rain
+    const R = 12 + Math.min(55, (cur.rain || 0) * 0.22);
+    const grd = ctx.createRadialGradient(zz[0], zz[1], 2, zz[0], zz[1], R);
+    const intense = (cur.rain || 0) >= 150;
+    grd.addColorStop(0, intense ? 'rgba(255,255,255,0.9)' : 'rgba(254,240,138,0.7)');
+    grd.addColorStop(0.35, intense ? 'rgba(239,68,68,0.75)' : 'rgba(34,197,94,0.55)');
+    grd.addColorStop(0.7, 'rgba(37,99,235,0.35)');
+    grd.addColorStop(1, 'rgba(37,99,235,0)');
+    ctx.fillStyle = grd;
+    ctx.beginPath(); ctx.arc(zz[0], zz[1], R, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath(); ctx.arc(zz[0], zz[1], 3.2, 0, Math.PI * 2); ctx.fill();
+    U().label(ctx, '郑州', zz[0] + 6, zz[1] - 6, '#fef9c3', 10);
+    if ((cur.rain || 0) >= 150) {
+      U().label(ctx, 'MCS极端雨核 ' + cur.rain.toFixed(1) + ' mm/h', zz[0] - 40, zz[1] + R + 12, '#fecaca', 10);
+    }
+  }
+
+  function drawMap(ctx, w, h, cur) {
+    const og = ctx.createLinearGradient(0, 0, 0, h);
+    og.addColorStop(0, '#06101f'); og.addColorStop(0.55, '#0a1a30'); og.addColorStop(1, '#071525');
+    ctx.fillStyle = og; ctx.fillRect(0, 0, w, h);
+
+    const b = mapBounds();
+    ctx.strokeStyle = 'rgba(148,163,184,0.18)'; ctx.lineWidth = 1;
+    for (let lon = Math.ceil(b.lon0 / 5) * 5; lon <= b.lon1; lon += 5) {
+      const a = xy(lon, b.lat0, w, h), c = xy(lon, b.lat1, w, h);
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.stroke();
+      if (lon % 10 === 0) U().label(ctx, lon + '°E', a[0] + 2, h - 6, '#64748b', 8);
+    }
+    for (let lat = Math.ceil(b.lat0 / 5) * 5; lat <= b.lat1; lat += 5) {
+      const a = xy(b.lon0, lat, w, h), c = xy(b.lon1, lat, w, h);
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.stroke();
+      U().label(ctx, lat + '°N', 4, a[1] - 2, '#64748b', 8);
+    }
+
+    if (storm().kind !== 'rain') {
+      ctx.strokeStyle = 'rgba(251,146,60,0.32)'; ctx.lineWidth = 7;
+      ctx.beginPath();
+      [[122,22],[126,26],[130,30],[135,34],[140,36],[148,38]].forEach(function (p, i) {
+        const q = xy(p[0], p[1], w, h);
+        if (i === 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]);
+      });
+      ctx.stroke();
+      const k = xy(132, 32, w, h);
+      U().label(ctx, '黑潮暖流', k[0], k[1] - 6, '#fdba74', 9);
+    }
+
+    drawCoast(ctx, w, h);
+
+    [[108, 32, '中国大陆'], [120.5, 23.5, '台湾'], [110, 19, '海南'],
+     [122, 12, '菲律宾'], [127.5, 37.5, '朝鲜半岛'], [138, 36, '日本'],
+     [113.7, 34.0, '河南']].forEach(function (row) {
+      const lo = row[0], la = row[1], tx = row[2];
+      if (lo < b.lon0 || lo > b.lon1 || la < b.lat0 || la > b.lat1) return;
+      const q = xy(lo, la, w, h);
+      U().label(ctx, tx, q[0], q[1], '#86efac', 9);
+    });
+
+    const ph = phaseAt(cur.t);
+    const phaseIdx = storm().phases.findIndex(function (p) { return p.id === ph.id; });
+
+    if (storm().kind === 'rain') {
+      drawTerrainHenan(ctx, w, h);
+      drawRainSystems(ctx, w, h, cur, phaseIdx);
+    } else {
+      drawSubhigh(ctx, w, h, stormId, phaseIdx, cur);
+      drawTrough(ctx, w, h, stormId, phaseIdx, cur);
+      drawSteerArrow(ctx, w, h, stormId, phaseIdx, cur);
+      const pts = storm().points;
+      ctx.lineWidth = 2.4;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i], b2 = pts[i + 1];
+        ctx.strokeStyle = gradeColor(gradeFrom(a.cls, a.p, a.w));
+        const p1 = xy(a.lon, a.lat, w, h), p2 = xy(b2.lon, b2.lat, w, h);
+        ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.stroke();
+      }
+      pts.forEach(function (p, i) {
+        const q = xy(p.lon, p.lat, w, h);
+        ctx.fillStyle = gradeColor(gradeFrom(p.cls, p.p, p.w));
+        ctx.beginPath(); ctx.arc(q[0], q[1], (i === 0 || i === pts.length - 1) ? 4 : 2.6, 0, Math.PI * 2); ctx.fill();
+      });
+      const cxy = xy(cur.lon, cur.lat, w, h);
+      const R = 8 + (cur.w || (1010 - cur.p) * 0.12) * 0.22;
+      ctx.strokeStyle = gradeColor(cur.g);
+      ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cxy[0], cxy[1], R, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      const ang = performance.now() / 400;
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(cxy[0], cxy[1], R * 0.7, ang, ang + 1.8); ctx.stroke();
+      const bubble = cur.note || ph.title;
+      ctx.fillStyle = 'rgba(8,16,32,0.78)';
+      const bw = Math.min(w * 0.58, 220);
+      ctx.fillRect(Math.min(cxy[0] + 10, w - bw - 4), Math.max(4, cxy[1] - 28), bw, 22);
+      U().label(ctx, bubble, Math.min(cxy[0] + 14, w - bw), Math.max(18, cxy[1] - 13), '#eab866', 10);
+    }
+
+    const title = storm().kind === 'rain'
+      ? '郑州7·20 · 真实底图 + 双台风水汽 + 地形强迫（时间北京时）'
+      : (storm().short + ' · 2026 JMA最佳路径（时间UTC+8）');
+    U().label(ctx, title, 10, 14, '#e2e8f0', 10);
+    if (storm().kind === 'rain') {
+      const bubble = cur.note || ph.title;
+      ctx.fillStyle = 'rgba(8,16,32,0.78)';
+      ctx.fillRect(10, h - 28, Math.min(w - 20, 280), 20);
+      U().label(ctx, bubble, 14, h - 14, '#eab866', 10);
+    }
+  }
+
+  function drawSubhigh(ctx, w, h, id, phaseIdx, cur) {
+    let lonC = 145, latC = 28, rx = 18, ry = 8;
+    if (id === 'bavi') {
+      lonC = 148 - phaseIdx * 2.5; latC = 30 + phaseIdx * 0.6; rx = 20; ry = 7;
+      if (phaseIdx >= 3) { lonC = 142; latC = 32; rx = 16; }
+      if (phaseIdx >= 4) { lonC = 150; latC = 30; rx = 12; }
+    } else {
+      lonC = 155 - phaseIdx * 3; latC = 28 + phaseIdx * 0.5; rx = 22; ry = 8;
+      if (phaseIdx >= 3) { lonC = 140; latC = 30; rx = 14; }
+      if (phaseIdx >= 4) { lonC = 148; latC = 29; rx = 10; }
+    }
+    ctx.fillStyle = 'rgba(248,113,113,0.12)';
+    ctx.strokeStyle = 'rgba(248,113,113,0.55)'; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let i = 0; i <= 40; i++) {
+      const a = (i / 40) * Math.PI * 2;
+      const p = xy(lonC + Math.cos(a) * rx, latC + Math.sin(a) * ry, w, h);
+      if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
+    }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    const hp = xy(lonC, latC, w, h);
+    ctx.fillStyle = '#f87171'; ctx.font = 'bold 14px sans-serif';
+    ctx.fillText('H', hp[0] - 6, hp[1] + 5);
+    U().label(ctx, '副高 5880', hp[0] - 22, hp[1] + 18, '#fca5a5', 8);
   }
 
   function drawTrough(ctx, w, h, id, phaseIdx, cur) {
-    if (phaseIdx < 2) return;
+    if (phaseIdx < 3) return;
     ctx.setLineDash([5, 4]);
     ctx.strokeStyle = 'rgba(96,165,250,0.7)'; ctx.lineWidth = 2;
-    let pts;
-    if (id === 'bavi') {
-      const shift = Math.min(phaseIdx, 5) * 3;
-      pts = [[118, 48], [122, 42 - shift * 0.3], [125, 36], [124.5, 32]];
-      if (phaseIdx >= 4) pts = [[120, 48], [124, 42], [126, 38], [125.5, 34]];
-    } else {
-      pts = [[130, 48], [136, 42], [140, 36], [142, 32]];
-      if (phaseIdx >= 4) pts = [[134, 48], [140, 42], [144, 36], [146, 30]];
-    }
+    let pts = id === 'bavi'
+      ? [[112, 48], [116, 42], [118, 36], [120, 30]]
+      : [[118, 40], [122, 34], [124, 30], [125, 26]];
+    if (id === 'bavi' && phaseIdx >= 5) pts = [[118, 48], [122, 42], [126, 36], [130, 32]];
     ctx.beginPath();
-    pts.forEach((p, i) => {
-      const [x, y] = xy(p[0], p[1], w, h);
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    pts.forEach(function (p, i) {
+      const q = xy(p[0], p[1], w, h);
+      if (i === 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]);
     });
-    ctx.stroke();
-    ctx.setLineDash([]);
-    // cold arrows
-    const [ax, ay] = xy(pts[1][0], pts[1][1], w, h);
-    U().arrow(ctx, ax - 20, ay - 10, ax + 5, ay + 25, '#60a5fa', 1.5);
-    U().label(ctx, '西风槽/冷空气', ax - 40, ay - 14, '#93c5fd', 9);
+    ctx.stroke(); ctx.setLineDash([]);
+    const a = xy(pts[1][0], pts[1][1], w, h);
+    U().arrow(ctx, a[0] - 18, a[1] - 8, a[0] + 4, a[1] + 22, '#60a5fa', 1.5);
+    U().label(ctx, '西风槽/冷空气', a[0] - 36, a[1] - 12, '#93c5fd', 9);
   }
 
   function drawSteerArrow(ctx, w, h, id, phaseIdx, cur) {
-    const [cx, cy] = xy(cur.lon, cur.lat, w, h);
-    // steering direction by phase
-    let ang = -Math.PI / 2; // north
-    let lab = '引导气流：偏北';
+    const c = xy(cur.lon, cur.lat, w, h);
+    let ang = Math.PI, lab = '引导气流：偏西', len = 34;
     if (id === 'bavi') {
-      if (phaseIdx <= 1) { ang = -Math.PI / 2 + 0.35; lab = '引导：北北东（副高西侧）'; }
-      else if (phaseIdx === 2) { ang = -Math.PI / 2 + 0.15; lab = '引导：偏北（副高西南侧）'; }
-      else if (phaseIdx === 3) { ang = -Math.PI / 2 - 0.1; lab = '引导：北上加速（槽前）'; }
-      else { ang = -Math.PI / 2 + 0.25; lab = '引导：北—北东（槽前+登陆）'; }
+      if (phaseIdx <= 2) { ang = Math.PI + 0.15; lab = '引导：偏西（副高南侧）'; }
+      else if (phaseIdx === 3) { ang = -Math.PI / 2 + 0.35; lab = '引导：北北西（东海加速）'; }
+      else if (phaseIdx === 4) { ang = -Math.PI / 2 - 0.4; lab = '引导：西北（登陆深入）'; }
+      else { ang = -Math.PI / 2 + 0.7; lab = '引导：东北（残涡变性）'; }
     } else {
-      if (phaseIdx <= 1) { ang = -Math.PI / 2 + 0.4; lab = '引导：北北东缓移'; }
-      else if (phaseIdx === 2) { ang = -Math.PI / 2 + 0.5; lab = '引导：北—北东'; }
-      else if (phaseIdx === 3) { ang = 0.15; lab = '引导：东折（槽前西风）'; }
-      else if (phaseIdx === 4) { ang = 0.4; lab = '引导：极弱·鞍型滞留'; }
-      else { ang = -Math.PI / 2 + 0.7; lab = '引导：东北加速（西风带）'; }
+      if (phaseIdx <= 2) { ang = Math.PI + 0.2; lab = '引导：西—西偏北'; }
+      else if (phaseIdx === 3) { ang = Math.PI + 0.35; lab = '引导：西偏北减速'; len = 22; }
+      else if (phaseIdx === 4) { ang = Math.PI + 0.45; lab = '引导：西偏北登陆'; }
+      else { ang = Math.PI + 0.2; lab = '引导：偏西内陆填塞'; }
     }
-    const len = phaseIdx === 4 && id === 'dolphin' ? 18 : 36;
-    U().arrow(ctx, cx, cy, cx + Math.cos(ang) * len, cy + Math.sin(ang) * len, '#eab866', 2.2);
+    U().arrow(ctx, c[0], c[1], c[0] + Math.cos(ang) * len, c[1] + Math.sin(ang) * len, '#eab866', 2.2);
     U().label(ctx, lab, 10, h - 10, '#eab866', 10);
   }
 
@@ -427,40 +514,58 @@
     const cur = interpAt(tVal);
     const ph = phaseAt(tVal);
     const tel = rootEl.querySelector('#hist-tel');
-    if (tel) U().telemetry(tel, [
-      { k: '时间(UTC+8)', v: '2020/' + cur.time },
-      { k: '中心位置', v: cur.lat.toFixed(1) + '°N ' + cur.lon.toFixed(1) + '°E' },
-      { k: '强度', v: gradeZh(cur.g) + ' · ' + cur.p + ' hPa' },
-      { k: '最大风速', v: (cur.w ? kt2ms(cur.w) + ' m/s' : '—') + (cur.w ? ' (' + cur.w + ' kt)' : '') },
-      { k: '阶段备注', v: cur.note }
-    ]);
+    if (tel) {
+      if (storm().kind === 'rain') {
+        U().telemetry(tel, [
+          { k: '时间(北京时)', v: '2021/' + cur.time },
+          { k: '焦点', v: '郑州国家站 · 34.7°N 113.7°E' },
+          { k: '小时雨强', v: (cur.rain || 0).toFixed(1) + ' mm/h' },
+          { k: '阶段', v: gradeZh(cur.g) },
+          { k: '备注', v: cur.note || '—' }
+        ]);
+      } else {
+        U().telemetry(tel, [
+          { k: '时间(UTC+8)', v: '2026/' + cur.time },
+          { k: '中心位置', v: cur.lat.toFixed(1) + '°N ' + cur.lon.toFixed(1) + '°E' },
+          { k: '强度', v: gradeZh(cur.g) + ' · ' + cur.p + ' hPa' },
+          { k: '最大风速', v: (cur.w ? kt2ms(cur.w) + ' m/s' : '—') + (cur.w ? ' (' + cur.w + ' kt)' : '') },
+          { k: '阶段备注', v: cur.note || '—' }
+        ]);
+      }
+    }
     const box = rootEl.querySelector('#hist-cause');
     if (box) {
+      const k1 = storm().kind === 'rain' ? '🧭 核心环流与水汽引擎' : '🧭 核心引导机制';
+      const k2 = storm().kind === 'rain' ? '⛰️ 地形强迫与低空急流' : '⚙️ 次级动力与局地转向';
+      const k3 = storm().kind === 'rain' ? '📡 中尺度爆发机制' : '🌊 强度与结构联动';
+      const k4 = storm().kind === 'rain' ? '📊 实测雨量与下一阶段' : '🔭 下一阶段转折预告';
       box.innerHTML =
         '<div class="hist-phase-title">' + ph.title + '</div>' +
         '<div class="hist-cause-grid">' +
-        '<div class="hist-cause-card"><div class="k">🧭 核心引导机制</div><p>' + ph.core + '</p></div>' +
-        '<div class="hist-cause-card"><div class="k">⚙️ 次级动力与局地转向</div><p>' + ph.secondary + '</p></div>' +
-        '<div class="hist-cause-card"><div class="k">🌊 强度与结构联动</div><p>' + ph.intensity + '</p></div>' +
-        '<div class="hist-cause-card"><div class="k">🔭 下一阶段转折预告</div><p>' + ph.next + '</p></div>' +
+        '<div class="hist-cause-card"><div class="k">' + k1 + '</div><p>' + ph.core + '</p></div>' +
+        '<div class="hist-cause-card"><div class="k">' + k2 + '</div><p>' + ph.secondary + '</p></div>' +
+        '<div class="hist-cause-card"><div class="k">' + k3 + '</div><p>' + ph.intensity + '</p></div>' +
+        '<div class="hist-cause-card"><div class="k">' + k4 + '</div><p>' + ph.next + '</p></div>' +
         '</div>';
     }
-    rootEl.querySelectorAll('.hist-stage').forEach(el => {
+    rootEl.querySelectorAll('.hist-stage').forEach(function (el) {
       el.classList.toggle('active', el.dataset.pid === ph.id);
     });
     const slider = rootEl.querySelector('#hist-scrub');
     if (slider && +slider.value !== scrub) slider.value = String(scrub);
     const read = rootEl.querySelector('#hist-scrub-read');
-    if (read) read.textContent = '2020/' + cur.time + ' · ' + gradeZh(cur.g);
+    if (read) {
+      const yr = storm().kind === 'rain' ? '2021/' : '2026/';
+      read.textContent = yr + cur.time + ' · ' + (storm().kind === 'rain' ? ((cur.rain || 0).toFixed(1) + ' mm/h') : gradeZh(cur.g));
+    }
   }
 
   function frame() {
     if (!canvas) return;
-    const { ctx, w, h } = U().fitCanvas(canvas);
-    const cur = interpAt(scrubToT(scrub));
-    drawMap(ctx, w, h, cur);
+    const fit = U().fitCanvas(canvas);
+    drawMap(fit.ctx, fit.w, fit.h, interpAt(scrubToT(scrub)));
     if (playing) {
-      scrub = Math.min(1000, scrub + 1.2);
+      scrub = Math.min(1000, scrub + 1.15);
       if (scrub >= 1000) { playing = false; const btn = rootEl && rootEl.querySelector('#hist-play'); if (btn) btn.textContent = '▶ 自动演示'; }
       updateUI();
     }
@@ -468,28 +573,22 @@
   }
 
   function setStorm(id) {
-    stormId = id;
-    scrub = 0;
-    buildStagePills();
-    updateUI();
-    if (WXSound) WXSound.playModule();
+    stormId = id; scrub = 0; buildStagePills(); updateUI();
+    if (global.WXSound) WXSound.playModule();
   }
 
   function buildStagePills() {
     const host = rootEl.querySelector('#hist-stages');
     if (!host) return;
     host.innerHTML = '';
-    storm().phases.forEach(ph => {
+    storm().phases.forEach(function (ph) {
       const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'chip hist-stage';
-      b.dataset.pid = ph.id;
+      b.type = 'button'; b.className = 'chip hist-stage'; b.dataset.pid = ph.id;
       b.textContent = ph.title.replace(/^[①-⑨]\s*/, '').slice(0, 14);
       b.title = ph.title;
-      b.addEventListener('click', () => {
-        scrub = (ph.t / maxT()) * 1000;
-        updateUI();
-        if (WXSound) WXSound.playClick();
+      b.addEventListener('click', function () {
+        scrub = (ph.t / maxT()) * 1000; updateUI();
+        if (global.WXSound) WXSound.playClick();
       });
       host.appendChild(b);
     });
@@ -498,14 +597,12 @@
   function open() {
     if (rootEl) { rootEl.classList.add('open'); document.body.classList.add('hist-open'); return; }
     const wrap = document.createElement('div');
-    wrap.id = 'history-studio';
-    wrap.className = 'history-studio open';
+    wrap.id = 'history-studio'; wrap.className = 'history-studio open';
     wrap.innerHTML =
       '<div class="history-panel glass">' +
       '<div class="history-top">' +
-      '<div><h2>📜 历史回顾复盘室</h2><p class="hint">JMA最佳路径 · 副高/西风槽引导 · 可手动拨动时间轴</p></div>' +
-      '<button type="button" class="btn" id="hist-back">← 返回实验室</button>' +
-      '</div>' +
+      '<div><h2>📜 历史回顾复盘室</h2><p class="hint">2026台风 · 2021郑州7·20 · Natural Earth真实海岸 · 可手动拨动</p></div>' +
+      '<button type="button" class="btn" id="hist-back">← 返回实验室</button></div>' +
       '<div class="hist-switch" id="hist-switch"></div>' +
       '<div class="hist-note" id="hist-note"></div>' +
       '<div class="hist-lab-grid">' +
@@ -515,90 +612,69 @@
       '<div class="hist-transport">' +
       '<button type="button" class="chip" id="hist-prev">◀ 上一转折</button>' +
       '<button type="button" class="btn gold" id="hist-play">▶ 自动演示</button>' +
-      '<button type="button" class="chip" id="hist-next">下一转折 ▶</button>' +
-      '</div>' +
+      '<button type="button" class="chip" id="hist-next">下一转折 ▶</button></div>' +
       '<div class="slider hist-scrubber"><div class="top"><span>手动拨动时间轴</span><span class="val" id="hist-scrub-read"></span></div>' +
       '<input id="hist-scrub" type="range" min="0" max="1000" value="0"></div>' +
-      '<div class="preset-row" id="hist-stages"></div>' +
-      '</div></div>' +
+      '<div class="preset-row" id="hist-stages"></div></div></div>' +
       '<div id="hist-cause" class="hist-cause"></div>' +
-      '<div class="hist-sources" id="hist-sources"></div>' +
-      '</div>';
+      '<div class="hist-sources" id="hist-sources"></div></div>';
     document.body.appendChild(wrap);
-    rootEl = wrap;
-    canvas = wrap.querySelector('#hist-cv');
+    rootEl = wrap; canvas = wrap.querySelector('#hist-cv');
 
-    // storm switch
-    const sw = wrap.querySelector('#hist-switch');
-    U().makeButtons(sw, [
-      { label: '🌀 2020 第8号 · 巴威 (Bavi)', id: 'bavi' },
-      { label: '🐬 2020 第12号 · 白海豚 (Dolphin)', id: 'dolphin' }
-    ], (it) => {
+    U().makeButtons(wrap.querySelector('#hist-switch'), [
+      { label: '🌀 2026 第9号 · 巴威', id: 'bavi' },
+      { label: '🐬 2026 第13号 · 白海豚', id: 'dolphin' },
+      { label: '🌧️ 2021 郑州「7·20」', id: 'zhengzhou' }
+    ], function (it) {
       setStorm(it.id);
       wrap.querySelector('#hist-note').innerHTML = storm().note2015
         ? '<b>说明：</b>' + storm().note2015
-        : '<b>峰值：</b>' + storm().peak + ' · <b>国际编号：</b>' + storm().intl;
+        : '<b>峰值：</b>' + storm().peak + ' · <b>编号：</b>' + storm().intl;
       wrap.querySelector('#hist-sources').textContent = '数据来源：' + storm().sources;
     }, 0);
-    wrap.querySelector('#hist-note').innerHTML = '<b>峰值：</b>' + storm().peak + ' · <b>国际编号：</b>' + storm().intl;
-    wrap.querySelector('#hist-sources').textContent = '数据来源：' + storm().sources;
 
+    wrap.querySelector('#hist-note').innerHTML = '<b>峰值：</b>' + storm().peak + ' · <b>编号：</b>' + storm().intl;
+    wrap.querySelector('#hist-sources').textContent = '数据来源：' + storm().sources;
     buildStagePills();
 
     const scrubber = wrap.querySelector('#hist-scrub');
-    scrubber.addEventListener('input', () => {
-      scrub = +scrubber.value;
-      playing = false;
+    scrubber.addEventListener('input', function () {
+      scrub = +scrubber.value; playing = false;
       wrap.querySelector('#hist-play').textContent = '▶ 自动演示';
-      const n = scrub / 1000;
-      if (WXSound) WXSound.playTick(n);
+      if (global.WXSound) WXSound.playTick(scrub / 1000);
       updateUI();
     });
-
-    wrap.querySelector('#hist-play').addEventListener('click', () => {
+    wrap.querySelector('#hist-play').addEventListener('click', function () {
       playing = !playing;
       wrap.querySelector('#hist-play').textContent = playing ? '⏸ 暂停' : '▶ 自动演示';
       if (scrub >= 1000) scrub = 0;
-      if (WXSound) WXSound.playClick();
+      if (global.WXSound) WXSound.playClick();
     });
-    wrap.querySelector('#hist-prev').addEventListener('click', () => {
-      const phases = storm().phases;
-      const tVal = scrubToT(scrub);
+    wrap.querySelector('#hist-prev').addEventListener('click', function () {
+      const phases = storm().phases, tVal = scrubToT(scrub);
       let prev = phases[0];
       for (const ph of phases) { if (ph.t < tVal - 0.5) prev = ph; }
-      scrub = (prev.t / maxT()) * 1000;
-      updateUI();
-      if (WXSound) WXSound.playClick();
+      scrub = (prev.t / maxT()) * 1000; updateUI();
+      if (global.WXSound) WXSound.playClick();
     });
-    wrap.querySelector('#hist-next').addEventListener('click', () => {
-      const phases = storm().phases;
-      const tVal = scrubToT(scrub);
-      const next = phases.find(ph => ph.t > tVal + 0.5) || phases[phases.length - 1];
-      scrub = (next.t / maxT()) * 1000;
-      updateUI();
-      if (WXSound) WXSound.playClick();
+    wrap.querySelector('#hist-next').addEventListener('click', function () {
+      const phases = storm().phases, tVal = scrubToT(scrub);
+      const next = phases.find(function (ph) { return ph.t > tVal + 0.5; }) || phases[phases.length - 1];
+      scrub = (next.t / maxT()) * 1000; updateUI();
+      if (global.WXSound) WXSound.playClick();
     });
-    wrap.querySelector('#hist-back').addEventListener('click', () => close());
+    wrap.querySelector('#hist-back').addEventListener('click', function () { close(); });
 
     document.body.classList.add('hist-open');
-    updateUI();
-    cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(frame);
-    if (WXSound) WXSound.playModule();
+    updateUI(); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
+    if (global.WXSound) WXSound.playModule();
   }
 
   function close() {
     playing = false;
-    if (rootEl) {
-      rootEl.classList.remove('open');
-      rootEl.remove();
-      rootEl = null;
-      canvas = null;
-    }
-    document.body.classList.remove('hist-open');
-    cancelAnimationFrame(raf);
-    if (WXSound) WXSound.playClick();
-    // Remount current lab so returning feels seamless
+    if (rootEl) { rootEl.classList.remove('open'); rootEl.remove(); rootEl = null; canvas = null; }
+    document.body.classList.remove('hist-open'); cancelAnimationFrame(raf);
+    if (global.WXSound) WXSound.playClick();
     try {
       const hash = (location.hash || '').replace('#', '');
       const id = (hash && hash !== 'history' && global.WXLabs && global.WXLabs[hash]) ? hash : 'typhoon';
@@ -611,5 +687,5 @@
     } catch (e) {}
   }
 
-  global.WXHistory = { open, close, STORMS };
+  global.WXHistory = { open: open, close: close, STORMS: STORMS };
 })(window);

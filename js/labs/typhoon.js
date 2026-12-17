@@ -238,7 +238,7 @@
     id: 'typhoon', title: '台风与热带气旋',
     mount(root) {
       root.innerHTML = '<div class="panel glass"><div class="panel-h"><h2>台风与热带气旋全实验室</h2><span class="hint">切换俯视/剖面，调 SST 与切变看眼墙演化</span></div>' +
-        '<button type="button" class="btn-history" id="ty-hist-btn" style="margin-top:8px">📜 打开历史回顾：白海豚 & 巴威全路径复盘</button>' +
+        '<button type="button" class="btn-history" id="ty-hist-btn" style="margin-top:8px">📜 打开历史回顾：2026白海豚/巴威 · 2021郑州7·20</button>' +
         '<div class="mode-row" id="t-mode"></div><div class="preset-row" id="t-preset"></div>' +
         '<div class="lab-grid"><div><div class="canvas-wrap"><canvas id="t-cv"></canvas></div><div class="telemetry" id="t-tel"></div></div>' +
         '<div class="controls" id="t-ctrl"></div></div><div class="cards" id="t-cards"></div></div>';

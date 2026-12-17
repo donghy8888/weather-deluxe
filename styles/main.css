@@ -214,7 +214,8 @@ body.hist-open{overflow:hidden}
 .history-panel{max-width:1180px;margin:0 auto 20px;padding:12px 14px 18px}
 .history-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;margin-bottom:8px}
 .history-top h2{margin:0;font-size:1.15rem;color:var(--gold2)}
-.hist-switch{margin-bottom:8px}
+.hist-switch{margin-bottom:8px;display:flex;flex-wrap:wrap;gap:6px;min-width:0;max-width:100%}
+.hist-switch .chip{flex:1 1 auto;min-width:0;text-align:center;white-space:normal;line-height:1.25}
 .hist-note{font-size:.8rem;color:var(--muted);margin:0 0 8px;line-height:1.45}
 .hist-lab-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(220px,.75fr);gap:10px;align-items:start}
 .hist-canvas-wrap{height:var(--hist-cvh)!important;min-height:0!important;max-height:var(--hist-cvh)!important}

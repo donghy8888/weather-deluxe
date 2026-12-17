@@ -55,16 +55,36 @@
     U().drawPanelBg(ctx, w, h);
     t += 0.01;
 
-    // East Asia-ish coast silhouette
-    ctx.fillStyle = 'rgba(30,58,38,0.35)';
-    ctx.beginPath();
-    ctx.moveTo(w * 0.55, 0);
-    ctx.lineTo(w, 0); ctx.lineTo(w, h); ctx.lineTo(w * 0.7, h);
-    ctx.quadraticCurveTo(w * 0.62, h * 0.7, w * 0.68, h * 0.45);
-    ctx.quadraticCurveTo(w * 0.72, h * 0.25, w * 0.55, 0);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(74,222,128,0.25)';
-    ctx.stroke();
+    // Real East Asia coastlines (Natural Earth via WXCoast), equirectangular [105–145E, 15–45N]
+    (function drawRealCoast() {
+      const coast = global.WXCoast;
+      if (!coast || !coast.LAND) return;
+      const lon0 = 105, lon1 = 145, lat0 = 15, lat1 = 45;
+      const toXY = (lon, lat) => [
+        ((lon - lon0) / (lon1 - lon0)) * w,
+        ((lat1 - lat) / (lat1 - lat0)) * h
+      ];
+      ctx.fillStyle = 'rgba(22,78,62,0.45)';
+      ctx.strokeStyle = 'rgba(110,231,183,0.45)';
+      ctx.lineWidth = 1;
+      for (const ring of coast.LAND) {
+        let any = false;
+        for (let i = 0; i < ring.length; i++) {
+          const lon = ring[i][0], lat = ring[i][1];
+          if (lon >= lon0 - 1 && lon <= lon1 + 1 && lat >= lat0 - 1 && lat <= lat1 + 1) { any = true; break; }
+        }
+        if (!any) continue;
+        ctx.beginPath();
+        for (let i = 0; i < ring.length; i++) {
+          const p = toXY(ring[i][0], ring[i][1]);
+          if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
+        }
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      U().label(ctx, '中国大陆', w * 0.28, h * 0.42, '#86efac', 9);
+      U().label(ctx, '日本', w * 0.82, h * 0.28, '#86efac', 8);
+      U().label(ctx, '朝鲜半岛', w * 0.62, h * 0.30, '#86efac', 8);
+    })();
 
     const Hx = w * 0.22, Hy = h * 0.35, Lx = w * 0.62, Ly = h * 0.55;
     // spacing from gradient strength
