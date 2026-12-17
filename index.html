@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#050914" />
+  <link rel="icon" href="favicon.svg?v=20261217a" type="image/svg+xml" />
+  <title>豪华版互动气象百科与形态实验室</title>
+  <meta name="description" content="极其豪华的互动气象百科：锋面、台风、降水相态、云属、强对流、行星环流、雾霾光学、天气图识图；手动调参观察形态变化，每点一下都很解压。" />
+  <link rel="stylesheet" href="styles/main.css?v=20261217a" />
+</head>
+<body>
+  <canvas id="ambient" aria-hidden="true"></canvas>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"></div>
+        <div>
+          <h1>豪华版互动气象百科与形态实验室</h1>
+          <p>手动波动参数 · 观察形态演变 · 点开全部知识 · 解压音效</p>
+        </div>
+      </div>
+      <div class="hdr-controls">
+        <label class="chip" style="display:flex;gap:6px;align-items:center">音效风格
+          <select id="sound-style" class="chip" style="border:none;background:transparent;color:inherit;padding:0"></select>
+        </label>
+        <button type="button" class="chip" id="amb-toggle">环境白噪音：关</button>
+        <div class="vol" title="环境音量">
+          <span style="font-size:.78rem;color:var(--muted)">音量</span>
+          <input id="amb-vol" type="range" min="0" max="100" value="22" />
+        </div>
+      </div>
+    </header>
+
+    <nav class="nav" id="nav" aria-label="气象实验室导航"></nav>
+    <main class="main" id="main"></main>
+    <footer class="footer">纯静态本地资源 · Canvas / SVG / Web Audio · 适配 iPhone · iPad · Desktop · donghy8888/weather-deluxe</footer>
+  </div>
+
+  <script src="js/sound.js?v=20261217a"></script>
+  <script src="js/ambient.js?v=20261217a"></script>
+  <script src="js/utils.js?v=20261217a"></script>
+  <script src="js/encyclopedia.js?v=20261217a"></script>
+  <script src="js/labs/fronts.js?v=20261217a"></script>
+  <script src="js/labs/typhoon.js?v=20261217a"></script>
+  <script src="js/labs/precip.js?v=20261217a"></script>
+  <script src="js/labs/clouds.js?v=20261217a"></script>
+  <script src="js/labs/convection.js?v=20261217a"></script>
+  <script src="js/labs/circulation.js?v=20261217a"></script>
+  <script src="js/labs/fogoptics.js?v=20261217a"></script>
+  <script src="js/labs/synoptic.js?v=20261217a"></script>
+  <script src="js/app.js?v=20261217a"></script>
+</body>
+</html>
