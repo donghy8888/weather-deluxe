@@ -151,7 +151,7 @@
       peak: '小时雨强 201.9 mm（7/20 16–17时）· 最大24h 645.6 mm',
       note2015: '数据引自中国气象局公开披露及国务院河南郑州“7·20”特大暴雨灾害调查报告相关公开内容；小时序列参考郑州国家站公开图表。',
       sources: '国务院调查报告（应急管理部公开）；中国气象局；维基百科汇总的郑州国家站小时雨量（含16–17时201.9 mm）；水汽机制参见IAP/JGR等关于烟花+副高与查帕卡远距离水汽输送研究。',
-      bounds: { lon0: 105, lon1: 130, lat0: 20, lat1: 42 },
+      bounds: { lon0: 104, lon1: 136.5, lat0: 17.5, lat1: 43 },
       points: [{"t": 0, "time": "7/17 00:00", "lat": 34.72, "lon": 113.65, "p": 1008, "w": 0, "cls": 2, "rain": 0, "note": "降水酝酿开始"}, {"t": 24, "time": "7/18 00:00", "lat": 34.72, "lon": 113.65, "p": 1006, "w": 0, "cls": 2, "rain": 5, "note": "水汽通道建立"}, {"t": 48, "time": "7/19 00:00", "lat": 34.72, "lon": 113.65, "p": 1004, "w": 0, "cls": 3, "rain": 20, "note": "暴雨逐渐加强"}, {"t": 62, "time": "7/19 14:00", "lat": 34.72, "lon": 113.65, "p": 1002, "w": 0, "cls": 3, "rain": 40, "note": "19日午后雨势加大"}, {"t": 72, "time": "7/20 00:00", "lat": 34.72, "lon": 113.65, "p": 1000, "w": 0, "cls": 4, "rain": 55, "note": "20日凌晨持续暴雨"}, {"t": 82, "time": "7/20 10:00", "lat": 34.72, "lon": 113.65, "p": 998, "w": 0, "cls": 4, "rain": 80, "note": "上午对流组织"}, {"t": 86, "time": "7/20 14:00", "lat": 34.72, "lon": 113.65, "p": 996, "w": 0, "cls": 5, "rain": 120, "note": "午后雨带合并"}, {"t": 87, "time": "7/20 15:00", "lat": 34.72, "lon": 113.65, "p": 995, "w": 0, "cls": 5, "rain": 160, "note": "15–16时 60.6mm"}, {"t": 88, "time": "7/20 16:00", "lat": 34.72, "lon": 113.65, "p": 994, "w": 0, "cls": 5, "rain": 201.9, "note": "16–17时 201.9mm 破纪录"}, {"t": 89, "time": "7/20 17:00", "lat": 34.72, "lon": 113.65, "p": 994, "w": 0, "cls": 5, "rain": 48.3, "note": "极值小时后仍暴雨"}, {"t": 92, "time": "7/20 20:00", "lat": 34.72, "lon": 113.65, "p": 996, "w": 0, "cls": 4, "rain": 25, "note": "夜间持续强降水"}, {"t": 100, "time": "7/21 04:00", "lat": 34.72, "lon": 113.65, "p": 998, "w": 0, "cls": 4, "rain": 15, "note": "24h累计达645.6mm"}, {"t": 108, "time": "7/21 12:00", "lat": 35.3, "lon": 113.9, "p": 999, "w": 0, "cls": 3, "rain": 10, "note": "雨带北抬新乡鹤壁"}, {"t": 120, "time": "7/22 00:00", "lat": 35.5, "lon": 114.2, "p": 1002, "w": 0, "cls": 2, "rain": 3, "note": "过程减弱收尾"}, {"t": 132, "time": "7/22 12:00", "lat": 35.6, "lon": 114.3, "p": 1005, "w": 0, "cls": 2, "rain": 0, "note": "强降水基本结束"}],
       phases: [
         {
@@ -223,7 +223,7 @@
       w: Math.round(lerp(a.w || 0, b.w || 0)),
       cls: u < 0.5 ? a.cls : b.cls,
       note: u < 0.5 ? a.note : b.note,
-      rain: lerp(a.rain || 0, b.rain || 0),
+      rain: (u < 0.5 ? (a.rain || 0) : (b.rain || 0)),
       u, i
     };
     return pack(base);
@@ -272,86 +272,375 @@
     }
   }
 
+  function pill(ctx, text, x, y, color, size, w, h) {
+    size = size || 10;
+    ctx.font = '600 ' + size + 'px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif';
+    const tw = ctx.measureText(text).width;
+    const pw = tw + 10, ph = size + 7;
+    let px = x, py = y;
+    if (w) px = Math.max(3, Math.min(px, w - pw - 3));
+    if (h) py = Math.max(3, Math.min(py, h - ph - 3));
+    ctx.fillStyle = 'rgba(6,10,20,0.78)';
+    ctx.strokeStyle = 'rgba(186,198,214,0.35)';
+    ctx.lineWidth = 1;
+    const r = 5;
+    ctx.beginPath();
+    ctx.moveTo(px + r, py);
+    ctx.arcTo(px + pw, py, px + pw, py + ph, r);
+    ctx.arcTo(px + pw, py + ph, px, py + ph, r);
+    ctx.arcTo(px, py + ph, px, py, r);
+    ctx.arcTo(px, py, px + pw, py, r);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = color || '#e2e8f0';
+    ctx.fillText(text, px + 5, py + ph - 5);
+    return { x: px, y: py, w: pw, h: ph };
+  }
+
+  function lerpTrack(track, t) {
+    if (t <= track[0][0]) return track[0].slice(1);
+    if (t >= track[track.length - 1][0]) return track[track.length - 1].slice(1);
+    let i = 0;
+    while (i < track.length - 1 && track[i + 1][0] < t) i++;
+    const a = track[i], b = track[i + 1];
+    const u = (t - a[0]) / (b[0] - a[0]);
+    return [a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
+  }
+
+  // JMA best track via Digital Typhoon, converted to hours from 2021-07-17 00:00 BJT
+  const INFA = [
+    [8, 20.7, 134.3], [20, 22.1, 133.0], [32, 22.6, 132.5], [44, 23.7, 132.1],
+    [56, 23.9, 131.9], [68, 24.2, 131.2], [80, 24.5, 130.8], [86, 24.7, 129.8],
+    [92, 24.6, 129.0], [98, 24.2, 128.2], [104, 24.2, 127.9], [116, 24.0, 126.6],
+    [128, 23.3, 126.0], [140, 23.7, 125.5]
+  ];
+  const CEMPAKA = [
+    [8, 18.9, 117.1], [20, 19.9, 115.8], [32, 20.3, 115.4], [44, 20.9, 113.6],
+    [56, 20.9, 113.2], [68, 21.2, 112.5], [80, 21.3, 112.4], [92, 21.6, 112.1],
+    [104, 21.9, 111.0], [116, 22.2, 110.0], [128, 22.2, 108.8], [140, 21.4, 107.3]
+  ];
+
+  // Zhengzhou national station hourly rain, hour-ending labels.
+  // 7/20 01h through 7/21 12h, from the published station series (peak 16–17h = 201.9).
+  const ZZ_HOURLY = [
+    4.1, 2.5, 1.3, 8.1, 11.3, 20.7, 6.8, 6.6, 10.2, 11.9, 18.2, 7,
+    13.6, 30.6, 12.3, 60.6, 201.9, 48.3, 28.7, 22.5, 27.7, 25, 21.9, 11.1,
+    13.4, 3, 15.3, 17, 10.3, 6.1, 4.2, 3.3, 10, 2.8, 0, 0
+  ];
+
+  function drawGeoOverlays(ctx, w, h) {
+    const coast = global.WXCoast;
+    if (!coast) return;
+    if (coast.HENAN) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(250, 204, 21, 0.55)';
+      ctx.shadowBlur = 8;
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
+      ctx.lineWidth = 1.6;
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.06)';
+      coast.HENAN.forEach(function (ring) {
+        ctx.beginPath();
+        ring.forEach(function (pt, i) {
+          const q = xy(pt[0], pt[1], w, h);
+          if (i === 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]);
+        });
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+    if (coast.YELLOW) {
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.7)';
+      ctx.lineWidth = 1.5;
+      coast.YELLOW.forEach(function (line) {
+        ctx.beginPath();
+        line.forEach(function (pt, i) {
+          const q = xy(pt[0], pt[1], w, h);
+          if (i === 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]);
+        });
+        ctx.stroke();
+      });
+    }
+  }
+
   function drawTerrainHenan(ctx, w, h) {
-    // Taihang / Funiu / Songshan schematic ridge bands (orographic barrier)
-    const ridges = [
-      { name: '太行山', pts: [[113.2,38.5],[113.5,37.2],[113.8,36.2],[114.0,35.5]] },
-      { name: '伏牛山', pts: [[110.8,34.2],[111.6,33.8],[112.4,33.5],[113.0,33.4]] },
-      { name: '嵩山', pts: [[112.9,34.55],[113.1,34.5],[113.3,34.48]] }
-    ];
-    ridges.forEach(function (r) {
-      ctx.strokeStyle = 'rgba(180,140,80,0.75)'; ctx.lineWidth = 3.5;
+    function ridge(pts, width, color) {
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
       ctx.beginPath();
-      r.pts.forEach(function (p, i) {
+      pts.forEach(function (p, i) {
         const q = xy(p[0], p[1], w, h);
         if (i === 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]);
       });
       ctx.stroke();
-      const mid = r.pts[Math.floor(r.pts.length / 2)];
-      const m = xy(mid[0], mid[1], w, h);
-      U().label(ctx, r.name, m[0] - 14, m[1] - 6, '#fcd34d', 9);
+    }
+    // layered relief: outer umber glow, inner ochre crest
+    const taihang = [[112.6, 39.2], [113.1, 38.2], [113.4, 37.2], [113.6, 36.3], [113.5, 35.5], [113.2, 35.15]];
+    const funiu = [[110.6, 33.55], [111.4, 33.7], [112.2, 33.55], [112.9, 33.35], [113.3, 33.15]];
+    const song = [[112.75, 34.42], [113.05, 34.52], [113.28, 34.46]];
+    ridge(taihang, 16, 'rgba(92, 58, 28, 0.28)');
+    ridge(taihang, 9, 'rgba(161, 106, 52, 0.42)');
+    ridge(taihang, 3.2, 'rgba(232, 184, 110, 0.75)');
+    ridge(funiu, 15, 'rgba(92, 58, 28, 0.26)');
+    ridge(funiu, 8, 'rgba(161, 106, 52, 0.40)');
+    ridge(funiu, 3, 'rgba(232, 184, 110, 0.72)');
+    ridge(song, 12, 'rgba(120, 72, 32, 0.35)');
+    ridge(song, 4, 'rgba(245, 196, 120, 0.85)');
+
+    // funnel opening eastward
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = 'rgba(253, 224, 71, 0.28)';
+    ctx.lineWidth = 1.2;
+    const mouth = [[113.3, 35.3], [114.6, 34.8], [113.2, 33.4]];
+    ctx.beginPath();
+    mouth.forEach(function (p, i) {
+      const q = xy(p[0], p[1], w, h);
+      if (i === 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]);
     });
-    U().label(ctx, '喇叭口地形', xy(113.2, 34.9, w, h)[0], xy(113.2, 34.9, w, h)[1], '#fde68a', 9);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  function drawSpiral(ctx, x, y, R, color, spin) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(spin);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.4;
+    for (let arm = 0; arm < 3; arm++) {
+      ctx.beginPath();
+      for (let i = 0; i <= 28; i++) {
+        const a = arm * (Math.PI * 2 / 3) + i * 0.22;
+        const rr = 1.6 + i * (R / 28);
+        const px = Math.cos(a) * rr;
+        const py = Math.sin(a) * rr * 0.92;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.beginPath(); ctx.arc(0, 0, 1.8, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function bezierPoint(p0, p1, p2, p3, t) {
+    const u = 1 - t;
+    return [
+      u*u*u*p0[0] + 3*u*u*t*p1[0] + 3*u*t*t*p2[0] + t*t*t*p3[0],
+      u*u*u*p0[1] + 3*u*u*t*p1[1] + 3*u*t*t*p2[1] + t*t*t*p3[1]
+    ];
+  }
+
+  function drawMoistureRiver(ctx, p0, p1, p2, p3, color, width, phase) {
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (let k = -1; k <= 1; k++) {
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = k === 0 ? 0.55 : 0.22;
+      ctx.lineWidth = k === 0 ? width : width * 0.45;
+      ctx.beginPath();
+      for (let i = 0; i <= 40; i++) {
+        const t = i / 40;
+        const pt = bezierPoint(p0, p1, p2, p3, t);
+        const nx = -(p3[1] - p0[1]), ny = (p3[0] - p0[0]);
+        const nl = Math.hypot(nx, ny) || 1;
+        const off = k * 3.2;
+        const x = pt[0] + nx / nl * off;
+        const y = pt[1] + ny / nl * off;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 0.95;
+    ctx.fillStyle = '#a5f3fc';
+    const now = performance.now() / 1400;
+    for (let i = 0; i < 9; i++) {
+      const t = (i / 9 + now + phase) % 1;
+      const pt = bezierPoint(p0, p1, p2, p3, t);
+      ctx.beginPath();
+      ctx.arc(pt[0], pt[1], 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function radarColor(dbz, a) {
+    if (dbz >= 60) return 'rgba(192, 38, 211,' + a + ')';
+    if (dbz >= 50) return 'rgba(239, 68, 68,' + a + ')';
+    if (dbz >= 40) return 'rgba(249, 115, 22,' + a + ')';
+    if (dbz >= 30) return 'rgba(250, 204, 21,' + a + ')';
+    return 'rgba(34, 197, 94,' + a + ')';
+  }
+
+  function drawRadar(ctx, w, h, cur) {
+    const t = cur.t;
+    const cells = [];
+    // evolve: early slope showers, train, peak core, northward shift
+    if (t < 48) {
+      cells.push([112.7, 35.3, 0.55, 28], [112.4, 33.7, 0.45, 26], [113.1, 34.6, 0.35, 32]);
+    } else if (t < 72) {
+      cells.push([112.9, 35.4, 0.8, 36], [112.6, 33.8, 0.7, 34], [113.4, 34.8, 0.85, 42], [114.1, 34.6, 0.6, 38]);
+    } else if (t < 86) {
+      cells.push([113.2, 35.1, 0.9, 42], [113.6, 34.7, 1.0, 46], [114.2, 34.5, 0.8, 40], [112.8, 34.2, 0.7, 38]);
+    } else if (t < 90) {
+      const pulse = 0.85 + 0.15 * Math.sin(performance.now() / 220);
+      cells.push([113.65, 34.72, 1.15 * pulse, 66], [113.3, 34.9, 0.7, 50], [114.0, 34.5, 0.65, 45], [113.5, 34.3, 0.55, 40]);
+    } else if (t < 108) {
+      cells.push([113.7, 34.8, 0.8, 42], [114.0, 35.3, 0.9, 48], [114.3, 35.6, 0.7, 40]);
+    } else {
+      cells.push([114.2, 35.6, 0.7, 34], [114.5, 36.0, 0.55, 28], [113.9, 35.2, 0.45, 26]);
+    }
+    cells.forEach(function (c) {
+      const q = xy(c[0], c[1], w, h);
+      const R = (10 + c[2] * 16) * (w < 420 ? 0.85 : 1);
+      const g = ctx.createRadialGradient(q[0], q[1], 1, q[0], q[1], R);
+      g.addColorStop(0, radarColor(c[3], 0.82));
+      g.addColorStop(0.45, radarColor(Math.max(25, c[3] - 12), 0.45));
+      g.addColorStop(1, 'rgba(34,197,94,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(q[0], q[1], R * 1.15, R * 0.85, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    if (t >= 86 && t < 90) {
+      const zz = xy(113.65, 34.72, w, h);
+      ctx.strokeStyle = 'rgba(251, 207, 232, 0.9)';
+      ctx.lineWidth = 1.6;
+      const rr = 16 + 3 * Math.sin(performance.now() / 180);
+      ctx.beginPath(); ctx.arc(zz[0], zz[1], rr, 0, Math.PI * 2); ctx.stroke();
+      // convergence arrows
+      for (let i = 0; i < 4; i++) {
+        const a = i * Math.PI / 2 + 0.4;
+        const x1 = zz[0] + Math.cos(a) * 28;
+        const y1 = zz[1] + Math.sin(a) * 22;
+        const x2 = zz[0] + Math.cos(a) * 14;
+        const y2 = zz[1] + Math.sin(a) * 11;
+        U().arrow(ctx, x1, y1, x2, y2, 'rgba(253,224,71,0.85)', 1.3);
+      }
+    }
+  }
+
+  function drawSparkline(ctx, w, h, cur) {
+    const mobile = w < 480;
+    const bw = mobile ? 118 : 168;
+    const bh = mobile ? 46 : 58;
+    const x0 = w - bw - 6;
+    const y0 = h - bh - 6;
+    ctx.fillStyle = 'rgba(6,10,20,0.78)';
+    ctx.strokeStyle = 'rgba(234,184,102,0.35)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.rect(x0, y0, bw, bh);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = (mobile ? 8 : 9) + 'px sans-serif';
+    ctx.fillText('郑州小时雨量 mm/h', x0 + 5, y0 + 10);
+
+    const n = ZZ_HOURLY.length;
+    const maxR = 201.9;
+    const plotX = x0 + 4;
+    const plotY = y0 + 14;
+    const plotW = bw - 8;
+    const plotH = bh - 18;
+    const gap = 1;
+    const barW = Math.max(1.2, (plotW - gap * n) / n);
+    // highlight hour: interval ending
+    let hi = -1;
+    if (cur.t >= 72 && cur.t < 72 + n) hi = Math.min(n - 1, Math.floor(cur.t - 72));
+    for (let i = 0; i < n; i++) {
+      const val = ZZ_HOURLY[i];
+      const bhgt = (val / maxR) * plotH;
+      const x = plotX + i * (barW + gap);
+      const y = plotY + plotH - bhgt;
+      ctx.fillStyle = i === hi ? (val >= 150 ? '#e879f9' : '#fbbf24') : 'rgba(56,189,248,0.55)';
+      ctx.fillRect(x, y, barW, Math.max(0.6, bhgt));
+    }
   }
 
   function drawRainSystems(ctx, w, h, cur, phaseIdx) {
-    // Subtropical high
-    let lonC = 128, latC = 32, rx = 10, ry = 5;
-    if (phaseIdx >= 2) { lonC = 126; latC = 33; rx = 11; }
-    if (phaseIdx >= 3) { lonC = 125; latC = 33.5; rx = 10; }
-    ctx.fillStyle = 'rgba(248,113,113,0.14)';
-    ctx.strokeStyle = 'rgba(248,113,113,0.6)'; ctx.lineWidth = 1.5;
+    const mobile = w < 480;
+    const spin = performance.now() / 500;
+
+    // subtropical high, north of the moisture corridor
+    const lonC = 128.5, latC = 34.2, rx = 6.2, ry = 3.4;
+    ctx.fillStyle = 'rgba(248,113,113,0.13)';
+    ctx.strokeStyle = 'rgba(248,113,113,0.62)';
+    ctx.lineWidth = 1.4;
     ctx.beginPath();
-    for (let i = 0; i <= 40; i++) {
-      const a = (i / 40) * Math.PI * 2;
+    for (let i = 0; i <= 48; i++) {
+      const a = (i / 48) * Math.PI * 2;
       const p = xy(lonC + Math.cos(a) * rx, latC + Math.sin(a) * ry, w, h);
       if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
     }
     ctx.closePath(); ctx.fill(); ctx.stroke();
     const hp = xy(lonC, latC, w, h);
-    ctx.fillStyle = '#f87171'; ctx.font = 'bold 13px sans-serif';
+    ctx.fillStyle = '#f87171';
+    ctx.font = 'bold 13px sans-serif';
     ctx.fillText('H', hp[0] - 5, hp[1] + 4);
-    U().label(ctx, '异常偏北副高', hp[0] - 28, hp[1] + 16, '#fca5a5', 8);
 
-    // Typhoon In-Fa (East China Sea) & Cempaka (SCS) markers
-    const infa = xy(124.5, 28.5 - phaseIdx * 0.3, w, h);
-    const cem = xy(114.5, 18.5 + phaseIdx * 0.2, w, h);
-    ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.arc(infa[0], infa[1], 10, 0, Math.PI * 2); ctx.stroke();
-    U().label(ctx, '台风烟花', infa[0] - 18, infa[1] + 18, '#fdba74', 9);
-    ctx.strokeStyle = '#38bdf8';
-    ctx.beginPath(); ctx.arc(cem[0], cem[1], 8, 0, Math.PI * 2); ctx.stroke();
-    U().label(ctx, '查帕卡', cem[0] - 14, cem[1] + 16, '#7dd3fc', 9);
+    const infaLL = lerpTrack(INFA, cur.t);
+    const cemLL = lerpTrack(CEMPAKA, cur.t);
+    const infa = xy(infaLL[1], infaLL[0], w, h);
+    const cem = xy(cemLL[1], cemLL[0], w, h);
+    drawSpiral(ctx, infa[0], infa[1], mobile ? 11 : 15, '#fdba74', spin);
+    drawSpiral(ctx, cem[0], cem[1], mobile ? 9 : 12, '#7dd3fc', -spin * 0.9);
 
-    // Moisture transport corridors (thick cyan/blue flowing arrows into Henan)
     const zz = xy(113.65, 34.72, w, h);
-    U().arrow(ctx, infa[0] - 8, infa[1] - 6, zz[0] + 8, zz[1] + 6, '#22d3ee', 3.2);
-    U().arrow(ctx, cem[0] + 6, cem[1] - 4, zz[0] - 4, zz[1] + 10, '#38bdf8', 2.6);
-    U().label(ctx, '偏东低空急流水汽带', xy(118, 31.5, w, h)[0], xy(118, 31.5, w, h)[1], '#67e8f9', 9);
-    U().label(ctx, '南海偏南水汽', xy(116, 24, w, h)[0], xy(116, 24, w, h)[1], '#7dd3fc', 8);
 
-    // Huang-Huai vortex / shear
-    const vor = xy(114.2, 35.2, w, h);
-    ctx.strokeStyle = 'rgba(167,139,250,0.85)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(vor[0], vor[1], 14, 0, Math.PI * 2); ctx.stroke();
-    U().label(ctx, '黄淮低涡/切变', vor[0] - 26, vor[1] - 18, '#c4b5fd', 8);
+    // curved easterly moisture river: In-Fa -> south of subtropical high -> Henan
+    const e0 = [infa[0] - 6, infa[1] - 2];
+    const e3 = [zz[0] + 10, zz[1] + 2];
+    const e1 = xy(Math.min(infaLL[1] - 2.2, 126), infaLL[0] + 2.4, w, h);
+    const e2 = xy(118.2, 33.6, w, h);
+    drawMoistureRiver(ctx, e0, e1, e2, e3, '#22d3ee', mobile ? 5 : 7, 0);
 
-    // MCS radar-like bloom over Zhengzhou scaling with rain
-    const R = 12 + Math.min(55, (cur.rain || 0) * 0.22);
-    const grd = ctx.createRadialGradient(zz[0], zz[1], 2, zz[0], zz[1], R);
-    const intense = (cur.rain || 0) >= 150;
-    grd.addColorStop(0, intense ? 'rgba(255,255,255,0.9)' : 'rgba(254,240,138,0.7)');
-    grd.addColorStop(0.35, intense ? 'rgba(239,68,68,0.75)' : 'rgba(34,197,94,0.55)');
-    grd.addColorStop(0.7, 'rgba(37,99,235,0.35)');
-    grd.addColorStop(1, 'rgba(37,99,235,0)');
-    ctx.fillStyle = grd;
-    ctx.beginPath(); ctx.arc(zz[0], zz[1], R, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#fef08a';
-    ctx.beginPath(); ctx.arc(zz[0], zz[1], 3.2, 0, Math.PI * 2); ctx.fill();
-    U().label(ctx, '郑州', zz[0] + 6, zz[1] - 6, '#fef9c3', 10);
-    if ((cur.rain || 0) >= 150) {
-      U().label(ctx, 'MCS极端雨核 ' + cur.rain.toFixed(1) + ' mm/h', zz[0] - 40, zz[1] + R + 12, '#fecaca', 10);
+    // southerly feed from Cempaka
+    const s0 = [cem[0], cem[1] - 6];
+    const s3 = [zz[0] - 2, zz[1] + 8];
+    const s1 = xy(cemLL[1] + 0.4, cemLL[0] + 4.5, w, h);
+    const s2 = xy(113.2, 29.5, w, h);
+    drawMoistureRiver(ctx, s0, s1, s2, s3, '#38bdf8', mobile ? 3.4 : 4.6, 0.35);
+
+    // Huang-Huai vortex
+    const vor = xy(114.6, 35.6, w, h);
+    ctx.strokeStyle = 'rgba(196,181,253,0.8)';
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.arc(vor[0], vor[1], mobile ? 8 : 11, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+
+    drawRadar(ctx, w, h, cur);
+
+    // Zhengzhou star
+    ctx.fillStyle = '#fde68a';
+    ctx.beginPath();
+    ctx.arc(zz[0], zz[1], 2.6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // labels — separated pills
+    pill(ctx, '郑州 ★', zz[0] + 10, zz[1] + 10, '#fde68a', mobile ? 9 : 11, w, h);
+    const mtn = xy(110.6, 37.4, w, h);
+    pill(ctx, mobile ? '太行/伏牛山' : '太行山 · 伏牛山', mtn[0], mtn[1], '#fcd34d', mobile ? 9 : 10, w, h);
+    // keep 台风烟花 left of the vortex and above the sparkline
+    pill(ctx, '台风烟花', infa[0] - (mobile ? 4 : 62), infa[1] - (mobile ? 42 : 26), '#fdba74', mobile ? 9 : 10, w, h);
+    pill(ctx, '查帕卡', cem[0] + 12, cem[1] + 6, '#7dd3fc', mobile ? 9 : 10, w, h);
+    pill(ctx, '偏北副高 H', hp[0] - 18, hp[1] - 30, '#fca5a5', mobile ? 9 : 10, w, h);
+    const jet = bezierPoint(e0, e1, e2, e3, 0.42);
+    pill(ctx, '偏东水汽急流', jet[0] - 8, jet[1] + 12, '#67e8f9', mobile ? 9 : 10, w, h);
+    if (!mobile) {
+      const yr = xy(116.6, 37.2, w, h);
+      pill(ctx, '黄河', yr[0], yr[1], '#7dd3fc', 9, w, h);
+      const hn = xy(111.2, 32.6, w, h);
+      pill(ctx, '河南省', hn[0], hn[1], '#fde68a', 9, w, h);
+      pill(ctx, '黄淮低涡', vor[0] + 14, vor[1] + 8, '#c4b5fd', 9, w, h);
     }
+
+    drawSparkline(ctx, w, h, cur);
   }
 
   function drawMap(ctx, w, h, cur) {
@@ -360,7 +649,7 @@
     ctx.fillStyle = og; ctx.fillRect(0, 0, w, h);
 
     const b = mapBounds();
-    ctx.strokeStyle = 'rgba(148,163,184,0.18)'; ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(148,163,184,0.16)'; ctx.lineWidth = 1;
     for (let lon = Math.ceil(b.lon0 / 5) * 5; lon <= b.lon1; lon += 5) {
       const a = xy(lon, b.lat0, w, h), c = xy(lon, b.lat1, w, h);
       ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.stroke();
@@ -386,14 +675,17 @@
 
     drawCoast(ctx, w, h);
 
-    [[108, 32, '中国大陆'], [120.5, 23.5, '台湾'], [110, 19, '海南'],
-     [122, 12, '菲律宾'], [127.5, 37.5, '朝鲜半岛'], [138, 36, '日本'],
-     [113.7, 34.0, '河南']].forEach(function (row) {
-      const lo = row[0], la = row[1], tx = row[2];
-      if (lo < b.lon0 || lo > b.lon1 || la < b.lat0 || la > b.lat1) return;
-      const q = xy(lo, la, w, h);
-      U().label(ctx, tx, q[0], q[1], '#86efac', 9);
-    });
+    if (storm().kind === 'rain') {
+      drawGeoOverlays(ctx, w, h);
+    } else {
+      [[108, 32, '中国大陆'], [120.5, 23.5, '台湾'], [110, 19, '海南'],
+       [122, 12, '菲律宾'], [127.5, 37.5, '朝鲜半岛'], [138, 36, '日本']].forEach(function (row) {
+        const lo = row[0], la = row[1], tx = row[2];
+        if (lo < b.lon0 || lo > b.lon1 || la < b.lat0 || la > b.lat1) return;
+        const q = xy(lo, la, w, h);
+        U().label(ctx, tx, q[0], q[1], '#86efac', 9);
+      });
+    }
 
     const ph = phaseAt(cur.t);
     const phaseIdx = storm().phases.findIndex(function (p) { return p.id === ph.id; });
@@ -434,15 +726,9 @@
     }
 
     const title = storm().kind === 'rain'
-      ? '郑州7·20 · 真实底图 + 双台风水汽 + 地形强迫（时间北京时）'
+      ? '郑州7·20 · 真实海岸 · 地形喇叭口 · 双台风水汽'
       : (storm().short + ' · 2026 JMA最佳路径（时间UTC+8）');
-    U().label(ctx, title, 10, 14, '#e2e8f0', 10);
-    if (storm().kind === 'rain') {
-      const bubble = cur.note || ph.title;
-      ctx.fillStyle = 'rgba(8,16,32,0.78)';
-      ctx.fillRect(10, h - 28, Math.min(w - 20, 280), 20);
-      U().label(ctx, bubble, 14, h - 14, '#eab866', 10);
-    }
+    pill(ctx, title, 6, 4, '#e2e8f0', w < 480 ? 8 : 10, w, h);
   }
 
   function drawSubhigh(ctx, w, h, id, phaseIdx, cur) {
