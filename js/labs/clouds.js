@@ -1,130 +1,161 @@
-/* Lab 4: 十属云彩与层结 */
+/* Lab 4: 十属云 — rich sky + dramatic LCL/inversion/thermals */
 (function (global) {
   'use strict';
   const U = () => global.WXUtil;
   let state = { heat: 50, rh: 65, shear: 30, inv: 20 };
-  let canvas, anim = 0, t = 0, highlight = null;
-  const CLOUDS = [
-    { id:'Ci', name:'卷云', z:12, tag:'clouds' }, { id:'Cs', name:'卷层云', z:11, tag:'clouds' },
-    { id:'Cc', name:'卷积云', z:10, tag:'clouds' }, { id:'Ac', name:'高积云', z:6.5, tag:'clouds' },
-    { id:'As', name:'高层云', z:5.5, tag:'clouds' }, { id:'Ns', name:'雨层云', z:3.5, tag:'clouds' },
-    { id:'Sc', name:'层积云', z:2.2, tag:'clouds' }, { id:'St', name:'层云', z:0.8, tag:'clouds' },
-    { id:'Cu', name:'积云', z:1.5, tag:'clouds' }, { id:'Cb', name:'积雨云', z:8, tag:'clouds' },
-    { id:'lent', name:'荚状云', z:7, tag:'rare' }, { id:'mam', name:'乳状云', z:5, tag:'rare' }
-  ];
-  let hitBoxes = [];
+  let canvas, anim = 0, t = 0, highlight = null, hitBoxes = [];
+  const thermals = [];
 
   function lclKm() {
-    // crude: higher RH → lower LCL; heat raises parcel
     const tTd = U().lerp(18, 1, state.rh / 100);
     return U().clamp((tTd * 0.125) * (1.15 - state.heat / 250), 0.3, 3.5);
+  }
+  function ensureTh(n) {
+    while (thermals.length < n) thermals.push({ x: Math.random(), y: 1, s: 0.4 + Math.random() });
+    while (thermals.length > n) thermals.pop();
   }
 
   function draw() {
     if (!canvas) return;
     const { ctx, w, h } = U().fitCanvas(canvas);
-    U().drawPanelBg(ctx, w, h);
-    t += 0.015;
-    const top = 30, ground = h - 36, span = ground - top;
+    t += 0.016;
+    const top = 16, ground = h - 28, span = ground - top;
     const yOf = z => ground - (z / 15) * span;
-    // grid
-    ctx.strokeStyle = 'rgba(155,176,208,0.25)';
+    // sky gradient
+    const sg = ctx.createLinearGradient(0, 0, 0, ground);
+    sg.addColorStop(0, '#0c1a3a'); sg.addColorStop(0.5, '#122448'); sg.addColorStop(1, '#1a2f4a');
+    ctx.fillStyle = sg; ctx.fillRect(0, 0, w, ground);
+    // sun glow from heat
+    ctx.fillStyle = 'rgba(251,191,36,' + (0.08 + state.heat / 400) + ')';
+    ctx.beginPath(); ctx.arc(w * 0.82, top + 20, 18 + state.heat / 8, 0, Math.PI * 2); ctx.fill();
+
     for (let z = 0; z <= 15; z += 3) {
       const y = yOf(z);
-      ctx.beginPath(); ctx.moveTo(70, y); ctx.lineTo(w - 16, y); ctx.stroke();
-      U().label(ctx, z + ' km', 18, y + 4, '#9bb0d0');
+      ctx.strokeStyle = 'rgba(155,176,208,0.22)';
+      ctx.beginPath(); ctx.moveTo(48, y); ctx.lineTo(w - 8, y); ctx.stroke();
+      U().label(ctx, z + ' km', 6, y + 3, '#9bb0d0', 10);
     }
-    ctx.fillStyle = '#1e293b'; ctx.fillRect(70, ground, w - 86, h - ground);
-    // inversion cap
-    if (state.inv > 10) {
-      const iy = yOf(2.5 + state.inv / 40);
-      ctx.fillStyle = 'rgba(251,191,36,' + (0.08 + state.inv / 300) + ')';
-      ctx.fillRect(70, iy - 8, w - 86, 16);
-      U().label(ctx, '逆温盖', w - 80, iy - 10, '#fbbf24');
+    // ground
+    ctx.fillStyle = '#1e293b'; ctx.fillRect(0, ground, w, h - ground);
+    ctx.fillStyle = '#14532d';
+    for (let i = 0; i < 8; i++) {
+      const tx = 50 + i * (w - 60) / 8;
+      ctx.beginPath(); ctx.moveTo(tx, ground); ctx.lineTo(tx - 5, ground - 8 - state.heat / 30); ctx.lineTo(tx + 5, ground - 8 - state.heat / 30); ctx.fill();
     }
-    // LCL line
+
+    // inversion cap — thickness & height from inv
+    if (state.inv > 8) {
+      const iy = yOf(2.2 + state.inv / 35);
+      const th = 6 + state.inv / 8;
+      ctx.fillStyle = 'rgba(251,191,36,' + (0.1 + state.inv / 220) + ')';
+      ctx.fillRect(48, iy - th / 2, w - 56, th);
+      ctx.strokeStyle = 'rgba(251,191,36,0.55)'; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(48, iy); ctx.lineTo(w - 8, iy); ctx.stroke(); ctx.setLineDash([]);
+      U().label(ctx, '逆温盖', w - 52, iy - th / 2 - 4, '#fbbf24', 10);
+    }
+
+    // LCL — moves with RH/heat
     const lcl = lclKm();
     const ly = yOf(lcl);
-    ctx.strokeStyle = '#eab866'; ctx.setLineDash([6, 4]);
-    ctx.beginPath(); ctx.moveTo(70, ly); ctx.lineTo(w - 16, ly); ctx.stroke();
-    ctx.setLineDash([]);
-    U().label(ctx, 'LCL ≈ ' + lcl.toFixed(2) + ' km', w - 118, ly - 5, '#eab866');
+    ctx.strokeStyle = '#eab866'; ctx.setLineDash([5, 3]); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(48, ly); ctx.lineTo(w - 8, ly); ctx.stroke();
+    ctx.setLineDash([]); ctx.lineWidth = 1;
+    U().label(ctx, 'LCL ≈ ' + lcl.toFixed(2) + ' km', w - 108, ly - 5, '#eab866', 10);
+
+    // rising thermals from heat
+    const nTh = Math.floor(state.heat / 12);
+    ensureTh(nTh);
+    for (const th of thermals) {
+      th.y -= (0.004 + state.heat / 8000) * th.s;
+      if (th.y < 0) { th.y = 1; th.x = Math.random(); }
+      // squash below inversion
+      let yy = ground - th.y * (ground - top);
+      if (state.inv > 40) {
+        const cap = yOf(2.2 + state.inv / 35);
+        if (yy < cap + 8) yy = cap + 8 + Math.sin(t * 3 + th.x * 10) * 3;
+      }
+      const xx = 60 + th.x * (w - 80);
+      ctx.fillStyle = 'rgba(248,113,113,' + (0.15 + state.heat / 400) + ')';
+      ctx.beginPath(); ctx.ellipse(xx, yy, 5, 9, 0, 0, Math.PI * 2); ctx.fill();
+    }
 
     hitBoxes = [];
-    const k = Math.min(1, h / 300);
+    const k = Math.min(1, h / 280);
     function puff(x, y, rw, rh, col, id, name) {
-      rw = rw * Math.max(0.7, k); rh = Math.max(4, rh * Math.max(0.75, k));
-      ctx.fillStyle = col;
-      ctx.beginPath(); ctx.ellipse(x, y, rw, rh, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(x - rw * 0.45, y + 3, rw * 0.5, rh * 0.7, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(x + rw * 0.4, y + 2, rw * 0.55, rh * 0.65, 0, 0, Math.PI * 2); ctx.fill();
-      if (highlight === id) {
-        ctx.strokeStyle = '#eab866'; ctx.lineWidth = 2;
-        ctx.strokeRect(x - rw - 4, y - rh - 4, rw * 2 + 8, rh * 2 + 8);
-      }
+      rw *= Math.max(0.7, k); rh = Math.max(4, rh * Math.max(0.75, k));
+      U().cloudBlob(ctx, x, y, rw, rh, col);
+      if (highlight === id) { ctx.strokeStyle = '#eab866'; ctx.lineWidth = 2; ctx.strokeRect(x - rw - 3, y - rh - 3, rw * 2 + 6, rh * 2 + 6); }
       if (name) {
-        ctx.font = (h < 260 ? 10 : 12) + 'px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif';
+        ctx.font = (h < 250 ? 10 : 11) + 'px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif';
         ctx.fillStyle = highlight === id ? '#eab866' : '#e2e8f0';
         const tw = ctx.measureText(name).width;
-        let lx = x - tw / 2, ly = y - rh - 5;
-        if (id === 'Cc') { lx = x - 4; ly = y + rh + 12; }
-        if (id === 'Cs') { ly = y + rh + 12; }
-        if (id === 'As') { lx = x + rw * 0.6; ly = y + 4; }
-        if (id === 'Ns') { lx = x - rw - tw - 4; ly = y + 4; }
-        if (id === 'Ac') { lx = x - rw - tw - 4; ly = y + 4; }
-        lx = Math.max(72, Math.min(w - tw - 6, lx));
-        ly = Math.max(12, ly);
-        ctx.fillText(name, lx, ly);
+        let lx = x - tw / 2, ly2 = y - rh - 5;
+        if (id === 'Cc' || id === 'Cs') ly2 = y + rh + 11;
+        lx = Math.max(50, Math.min(w - tw - 4, lx));
+        ctx.fillText(name, lx, ly2);
       }
       hitBoxes.push({ id, name, x0: x - rw, y0: y - rh, x1: x + rw, y1: y + rh });
     }
 
-    const shearWave = state.shear / 100;
-    puff(w * 0.25 + Math.sin(t) * 8, yOf(12), 50, 8, 'rgba(241,245,249,0.7)', 'Ci', '卷云 Ci');
-    puff(w * 0.55, yOf(11), 80, 6, 'rgba(226,232,240,0.35)', 'Cs', '卷层云 Cs');
-    for (let i = 0; i < 5; i++) puff(w * 0.7 + i * 16, yOf(10) + Math.sin(t + i) * 2, 8, 5, 'rgba(226,232,240,0.65)', 'Cc', i === 2 ? '卷积云 Cc' : '');
-    puff(w * 0.3, yOf(6.5), 40, 12, 'rgba(203,213,225,0.7)', 'Ac', '高积云 Ac');
-    puff(w * 0.6, yOf(5.5), 90, 14, 'rgba(148,163,184,0.45)', 'As', '高层云 As');
-    if (state.rh > 55) puff(w * 0.45, yOf(3.2), 100, 20, 'rgba(100,116,139,0.7)', 'Ns', '雨层云 Ns');
-    puff(w * 0.22, yOf(2.2), 55, 14, 'rgba(148,163,184,0.75)', 'Sc', '层积云 Sc');
-    if (state.rh > 75) puff(w * 0.75, yOf(0.8), 70, 10, 'rgba(148,163,184,0.5)', 'St', '层云 St');
+    const drift = (state.shear / 100) * t * 18;
+    const cover = state.rh / 100;
+    puff(w * 0.22 + Math.sin(t) * 6 + drift * 0.3, yOf(12), 45 + cover * 10, 7, 'rgba(241,245,249,' + (0.45 + cover * 0.35) + ')', 'Ci', '卷云 Ci');
+    // cirrus stretch with shear
+    ctx.strokeStyle = 'rgba(241,245,249,0.35)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(w * 0.22 + drift * 0.3, yOf(12)); ctx.lineTo(w * 0.22 + drift * 0.3 + 40 + state.shear * 0.8, yOf(12) - 4); ctx.stroke();
+    puff(w * 0.52 + drift * 0.2, yOf(11), 70 * cover + 20, 5, 'rgba(226,232,240,' + (0.2 + cover * 0.3) + ')', 'Cs', '卷层云 Cs');
+    for (let i = 0; i < 5; i++) puff(w * 0.68 + i * 14 + drift * 0.15, yOf(10) + Math.sin(t + i) * 2, 7, 4, 'rgba(226,232,240,0.65)', 'Cc', i === 2 ? '卷积云 Cc' : '');
+    puff(w * 0.28, yOf(6.5), 35 + cover * 10, 11, 'rgba(203,213,225,' + (0.45 + cover * 0.3) + ')', 'Ac', '高积云 Ac');
+    puff(w * 0.58, yOf(5.5), 70 * cover + 25, 12, 'rgba(148,163,184,' + (0.3 + cover * 0.35) + ')', 'As', '高层云 As');
+    if (state.rh > 52) puff(w * 0.42, yOf(3.2), 80 * cover + 20, 16, 'rgba(100,116,139,' + (0.45 + cover * 0.35) + ')', 'Ns', '雨层云 Ns');
+    puff(w * 0.2, yOf(2.2), 45, 12, 'rgba(148,163,184,0.7)', 'Sc', '层积云 Sc');
+    if (state.rh > 78) puff(w * 0.72, yOf(0.8), 55, 8, 'rgba(148,163,184,0.5)', 'St', '层云 St');
 
-    // Cu / Cb depending on heat & inversion
-    const cuTop = Math.min(14, lcl + 0.8 + state.heat / 20);
-    const capped = state.inv > 45 && cuTop > 3;
-    if (state.heat > 35 && state.rh > 40) {
-      if (state.heat > 70 && state.inv < 55 && state.rh > 50) {
-        // Cb anvil
-        const base = yOf(lcl), topY = yOf(capped ? 4 : 13);
+    const cuTop = Math.min(14, lcl + 0.6 + state.heat / 18);
+    const invY = yOf(2.2 + state.inv / 35);
+    if (state.heat > 32 && state.rh > 38) {
+      if (state.heat > 68 && state.inv < 55 && state.rh > 48) {
+        let topY = yOf(Math.min(13, cuTop + 2));
+        if (state.inv > 45) topY = Math.max(topY, invY + 10); // squash
+        const base = yOf(lcl);
         ctx.fillStyle = 'rgba(226,232,240,0.88)';
-        ctx.beginPath(); ctx.moveTo(w * 0.48, base); ctx.lineTo(w * 0.5, topY + 30); ctx.lineTo(w * 0.62, topY + 20); ctx.lineTo(w * 0.58, base); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(w * 0.42, topY + 28); ctx.quadraticCurveTo(w * 0.6, topY - 10, w * 0.82, topY + 24); ctx.quadraticCurveTo(w * 0.6, topY + 10, w * 0.42, topY + 28); ctx.fill();
-        U().label(ctx, '积雨云 Cb 铁砧', w * 0.55, topY - 8, '#eab866');
-        hitBoxes.push({ id: 'Cb', name: '积雨云', x0: w * 0.45, y0: topY, x1: w * 0.75, y1: base });
+        ctx.beginPath(); ctx.moveTo(w * 0.46, base); ctx.lineTo(w * 0.5, topY + 24); ctx.lineTo(w * 0.6, topY + 16); ctx.lineTo(w * 0.56, base); ctx.fill();
+        // anvil stretched by shear
+        ctx.beginPath();
+        ctx.moveTo(w * 0.42, topY + 22);
+        ctx.quadraticCurveTo(w * 0.58, topY - 6, w * 0.72 + state.shear * 0.6, topY + 18);
+        ctx.quadraticCurveTo(w * 0.58, topY + 10, w * 0.42, topY + 22); ctx.fill();
+        U().label(ctx, '积雨云 Cb 铁砧', w * 0.52, topY - 4, '#eab866', 10);
+        hitBoxes.push({ id: 'Cb', name: '积雨云', x0: w * 0.42, y0: topY, x1: w * 0.72, y1: base });
+        // rain shaft
+        ctx.strokeStyle = 'rgba(125,211,252,0.55)';
+        for (let i = 0; i < 15; i++) {
+          const x = w * 0.48 + Math.random() * 30;
+          ctx.beginPath(); ctx.moveTo(x, base); ctx.lineTo(x - 1, ground - 4); ctx.stroke();
+        }
       } else {
-        puff(w * 0.5, yOf(Math.min(cuTop, capped ? 3.2 : cuTop)), 28, 30, 'rgba(241,245,249,0.85)', 'Cu', '积云 Cu');
+        let cy = yOf(Math.min(cuTop, state.inv > 45 ? 3.0 : cuTop));
+        if (state.inv > 50 && cy < invY) cy = invY + 12; // flattened top
+        puff(w * 0.5, cy, 24, state.inv > 50 ? 14 : 28, 'rgba(241,245,249,0.88)', 'Cu', state.inv > 50 ? '积云(被逆温压扁)' : '积云 Cu');
       }
     }
-    if (state.shear > 55) puff(w * 0.78, yOf(7), 36, 10, 'rgba(226,232,240,0.7)', 'lent', '荚状云');
-    if (state.heat > 60 && state.inv > 30) {
-      // mammatus under anvil-ish
-      for (let i = 0; i < 6; i++) {
-        const x = w * 0.55 + i * 18;
+    if (state.shear > 50) puff(w * 0.78, yOf(7), 32, 9, 'rgba(226,232,240,0.7)', 'lent', '荚状云');
+    if (state.heat > 58 && state.inv > 28) {
+      for (let i = 0; i < 5; i++) {
         ctx.fillStyle = 'rgba(148,163,184,0.7)';
-        ctx.beginPath(); ctx.ellipse(x, yOf(5) + 10, 8, 12, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(w * 0.55 + i * 16, yOf(5) + 8, 7, 11, 0, 0, Math.PI * 2); ctx.fill();
       }
-      U().label(ctx, '乳状云', w * 0.6, yOf(5) + 30, '#94a3b8');
-      hitBoxes.push({ id: 'mam', name: '乳状云', x0: w * 0.55, y0: yOf(5), x1: w * 0.75, y1: yOf(5) + 30 });
+      U().label(ctx, '乳状云', w * 0.58, yOf(5) + 28, '#94a3b8', 10);
     }
-    // shear arrows
-    U().arrow(ctx, w - 50, yOf(12), w - 50 - shearWave * 80, yOf(12), '#38bdf8');
-    U().label(ctx, '高空风/切变', w - 140, yOf(12) - 10, '#7dd3fc');
+
+    U().arrow(ctx, w - 40, yOf(12), w - 40 - state.shear * 0.7, yOf(12), '#38bdf8', 1.3);
+    U().label(ctx, '高空风/切变', w - 120, yOf(12) - 8, '#7dd3fc', 10);
 
     if (global._clTel) U().telemetry(global._clTel, [
       { k: '抬升凝结高度 LCL', v: lcl.toFixed(2) + ' km' },
       { k: '对流潜力', v: state.heat > 65 && state.inv < 50 ? '强（Cb可能）' : '中/弱' },
       { k: '逆温抑制', v: state.inv + '%' },
-      { k: '点选云属', v: highlight ? highlight : '点击云体查看' }
+      { k: '点选云属', v: highlight || '点击云体查看' }
     ]);
   }
   function loop() { draw(); anim = requestAnimationFrame(loop); }
@@ -154,18 +185,13 @@
       function sync() { S[0].set(state.heat); S[1].set(state.rh); S[2].set(state.shear); S[3].set(state.inv); }
       canvas.addEventListener('pointerdown', (e) => {
         const rect = canvas.getBoundingClientRect();
-        const x = (e.clientX - rect.left);
-        const y = (e.clientY - rect.top);
+        const x = e.clientX - rect.left, y = e.clientY - rect.top;
         const hit = hitBoxes.find(b => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1);
         if (hit) {
           highlight = hit.id;
           if (WXSound) WXSound.playCard();
-          const card = root.querySelector('#c-cards .card[data-cloud="' + hit.id + '"]') || root.querySelector('#c-cards .card');
-          // open matching encyclopedia by name keyword
           root.querySelectorAll('#c-cards .card').forEach(c => {
-            if (c.textContent.includes(hit.name.slice(0, 2)) || c.textContent.includes('十大云属') || c.textContent.includes(hit.name)) {
-              c.classList.add('open');
-            }
+            if (c.textContent.includes(hit.name.slice(0, 2)) || c.textContent.includes('十大云属') || c.textContent.includes(hit.name)) c.classList.add('open');
           });
         } else if (WXSound) WXSound.playCanvas('wind');
       });

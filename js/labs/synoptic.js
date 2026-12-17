@@ -1,4 +1,4 @@
-/* Lab 8: 天气图识图 + 全站百科检索 + 翻卡 */
+/* Lab 8: 天气图识图 — detailed isobars, fronts, wind barbs */
 (function (global) {
   'use strict';
   const U = () => global.WXUtil;
@@ -15,40 +15,36 @@
   ];
 
   function drawBarb(ctx, x, y, speed, dir) {
-    // dir: meteorological from-direction degrees
     const rad = (dir - 90) * Math.PI / 180;
-    const len = 22;
+    const len = 20;
     const x2 = x + Math.cos(rad) * len;
     const y2 = y + Math.sin(rad) * len;
-    ctx.strokeStyle = '#e2e8f0'; ctx.fillStyle = '#e2e8f0'; ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#e2e8f0'; ctx.fillStyle = '#e2e8f0'; ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x2, y2); ctx.stroke();
     let rem = Math.round(speed / 2) * 2;
     let pos = 0;
     while (rem >= 20) {
-      const px = x2 - Math.cos(rad) * pos;
-      const py = y2 - Math.sin(rad) * pos;
+      const px = x2 - Math.cos(rad) * pos, py = y2 - Math.sin(rad) * pos;
       ctx.beginPath();
       ctx.moveTo(px, py);
-      ctx.lineTo(px - Math.cos(rad - 1.1) * 10, py - Math.sin(rad - 1.1) * 10);
-      ctx.lineTo(px - Math.cos(rad) * 6, py - Math.sin(rad) * 6);
+      ctx.lineTo(px - Math.cos(rad - 1.05) * 9, py - Math.sin(rad - 1.05) * 9);
+      ctx.lineTo(px - Math.cos(rad) * 5, py - Math.sin(rad) * 5);
       ctx.closePath(); ctx.fill();
-      rem -= 20; pos += 7;
+      rem -= 20; pos += 6;
     }
     while (rem >= 4) {
-      const px = x2 - Math.cos(rad) * pos;
-      const py = y2 - Math.sin(rad) * pos;
+      const px = x2 - Math.cos(rad) * pos, py = y2 - Math.sin(rad) * pos;
       ctx.beginPath();
       ctx.moveTo(px, py);
-      ctx.lineTo(px - Math.cos(rad - 1.2) * 10, py - Math.sin(rad - 1.2) * 10);
+      ctx.lineTo(px - Math.cos(rad - 1.15) * 9, py - Math.sin(rad - 1.15) * 9);
       ctx.stroke();
-      rem -= 4; pos += 5;
+      rem -= 4; pos += 4.5;
     }
     if (rem >= 2) {
-      const px = x2 - Math.cos(rad) * pos;
-      const py = y2 - Math.sin(rad) * pos;
+      const px = x2 - Math.cos(rad) * pos, py = y2 - Math.sin(rad) * pos;
       ctx.beginPath();
       ctx.moveTo(px, py);
-      ctx.lineTo(px - Math.cos(rad - 1.2) * 5, py - Math.sin(rad - 1.2) * 5);
+      ctx.lineTo(px - Math.cos(rad - 1.15) * 5, py - Math.sin(rad - 1.15) * 5);
       ctx.stroke();
     }
   }
@@ -58,79 +54,133 @@
     const { ctx, w, h } = U().fitCanvas(canvas);
     U().drawPanelBg(ctx, w, h);
     t += 0.01;
-    // isobars around H and L
+
+    // East Asia-ish coast silhouette
+    ctx.fillStyle = 'rgba(30,58,38,0.35)';
+    ctx.beginPath();
+    ctx.moveTo(w * 0.55, 0);
+    ctx.lineTo(w, 0); ctx.lineTo(w, h); ctx.lineTo(w * 0.7, h);
+    ctx.quadraticCurveTo(w * 0.62, h * 0.7, w * 0.68, h * 0.45);
+    ctx.quadraticCurveTo(w * 0.72, h * 0.25, w * 0.55, 0);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(74,222,128,0.25)';
+    ctx.stroke();
+
     const Hx = w * 0.22, Hy = h * 0.35, Lx = w * 0.62, Ly = h * 0.55;
-    const spacing = U().lerp(28, 10, state.grad / 100);
-    ctx.strokeStyle = 'rgba(125,211,252,0.55)'; ctx.lineWidth = 1.2;
-    for (let i = 1; i <= 5; i++) {
-      ctx.beginPath(); ctx.ellipse(Hx, Hy, i * spacing * 1.1, i * spacing * 0.85, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.ellipse(Lx, Ly, i * spacing * (0.9 + state.dp / 80), i * spacing * (0.75 + state.dp / 100), 0, 0, Math.PI * 2); ctx.stroke();
+    // spacing from gradient strength
+    const spacing = U().lerp(32, 8, state.grad / 100);
+    const rings = 3 + Math.floor(state.dp / 10);
+    const hP = 1020 + state.dp / 2;
+    const lP = 1000 - state.dp / 2;
+
+    // gradient shading between H and L
+    const shade = ctx.createLinearGradient(Hx, Hy, Lx, Ly);
+    shade.addColorStop(0, 'rgba(248,113,113,0.08)');
+    shade.addColorStop(1, 'rgba(56,189,248,0.12)');
+    ctx.fillStyle = shade; ctx.fillRect(0, 0, w, h);
+
+    ctx.lineWidth = 1.2;
+    for (let i = 1; i <= rings; i++) {
+      ctx.strokeStyle = 'rgba(252,165,165,0.55)';
+      ctx.beginPath(); ctx.ellipse(Hx, Hy, i * spacing * 1.05, i * spacing * 0.82, 0, 0, Math.PI * 2); ctx.stroke();
+      const pLabel = Math.round(hP - i * 4);
+      U().label(ctx, String(pLabel), Hx + i * spacing * 0.7, Hy - 4, '#fca5a5', 8);
+
+      ctx.strokeStyle = 'rgba(125,211,252,0.55)';
+      ctx.beginPath(); ctx.ellipse(Lx, Ly, i * spacing * (0.9 + state.dp / 90), i * spacing * (0.72 + state.dp / 110), 0, 0, Math.PI * 2); ctx.stroke();
+      U().label(ctx, String(Math.round(lP + i * 4)), Lx + i * spacing * 0.65, Ly - 4, '#7dd3fc', 8);
     }
-    // H / L
-    ctx.fillStyle = '#f87171'; ctx.font = 'bold 28px sans-serif';
-    ctx.fillText('H', Hx - 10, Hy + 10);
-    ctx.fillStyle = '#38bdf8';
-    ctx.fillText('L', Lx - 10, Ly + 10);
-    ctx.font = '12px sans-serif';
+
+    ctx.font = 'bold 26px sans-serif';
+    ctx.fillStyle = '#f87171'; ctx.fillText('H', Hx - 10, Hy + 10);
+    ctx.fillStyle = '#38bdf8'; ctx.fillText('L', Lx - 10, Ly + 10);
+    U().label(ctx, Math.round(hP) + ' hPa', Hx - 16, Hy + 24, '#fca5a5', 9);
+    U().label(ctx, Math.round(lP) + ' hPa', Lx - 16, Ly + 24, '#7dd3fc', 9);
 
     // cold front
-    const c0x = w * 0.45, c0y = h * 0.45, c1x = w * 0.55, c1y = h * 0.78;
-    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.moveTo(c0x, c0y); ctx.quadraticCurveTo(w * 0.4, h * 0.6, c1x, c1y); ctx.stroke();
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(w * 0.42, h * 0.42); ctx.quadraticCurveTo(w * 0.4, h * 0.6, w * 0.55, h * 0.78); ctx.stroke();
     for (let i = 0; i < 6; i++) {
-      const tt = i / 5; const x = c0x + (c1x - c0x) * tt; const y = c0y + (c1y - c0y) * tt;
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 6, y + 10); ctx.lineTo(x + 6, y + 10); ctx.fillStyle = '#38bdf8'; ctx.fill();
+      const tt = i / 5, x = w * 0.42 + (w * 0.13) * tt, y = h * 0.42 + (h * 0.36) * tt;
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 5, y + 8); ctx.lineTo(x + 5, y + 8); ctx.fill();
     }
     // warm front
     ctx.strokeStyle = '#f87171';
-    ctx.beginPath(); ctx.moveTo(Lx, Ly); ctx.quadraticCurveTo(w * 0.8, h * 0.5, w * 0.88, h * 0.35); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(Lx, Ly); ctx.quadraticCurveTo(w * 0.78, h * 0.48, w * 0.88, h * 0.32); ctx.stroke();
     for (let i = 0; i < 5; i++) {
-      const x = Lx + 30 + i * 22, y = Ly - 10 - i * 12;
-      ctx.beginPath(); ctx.arc(x, y, 5, Math.PI, 0); ctx.fillStyle = '#f87171'; ctx.fill();
+      const x = Lx + 28 + i * 18, y = Ly - 8 - i * 10;
+      ctx.fillStyle = '#f87171';
+      ctx.beginPath(); ctx.arc(x, y, 4.5, Math.PI, 0); ctx.fill();
     }
     // stationary
-    ctx.strokeStyle = '#c084fc';
-    ctx.beginPath(); ctx.moveTo(w * 0.2, h * 0.78); ctx.lineTo(w * 0.55, h * 0.82); ctx.stroke();
+    ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(w * 0.18, h * 0.78); ctx.lineTo(w * 0.52, h * 0.82); ctx.stroke();
+    for (let i = 0; i < 5; i++) {
+      const x = w * 0.22 + i * 28;
+      ctx.fillStyle = '#c084fc';
+      if (i % 2) { ctx.beginPath(); ctx.arc(x, h * 0.8, 4, Math.PI, 0); ctx.fill(); }
+      else { ctx.beginPath(); ctx.moveTo(x, h * 0.8 - 5); ctx.lineTo(x - 4, h * 0.8 + 3); ctx.lineTo(x + 4, h * 0.8 + 3); ctx.fill(); }
+    }
     // trough / ridge
-    ctx.setLineDash([6, 4]); ctx.strokeStyle = '#eab866';
-    ctx.beginPath(); ctx.moveTo(w * 0.5, h * 0.15); ctx.quadraticCurveTo(w * 0.58, h * 0.3, w * 0.52, h * 0.45); ctx.stroke();
-    U().label(ctx, '槽线', w * 0.54, h * 0.28, '#eab866');
+    ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = '#eab866';
+    ctx.beginPath(); ctx.moveTo(w * 0.48, h * 0.12); ctx.quadraticCurveTo(w * 0.56, h * 0.28, w * 0.5, h * 0.42); ctx.stroke();
+    U().label(ctx, '槽线', w * 0.52, h * 0.26, '#eab866', 10);
     ctx.strokeStyle = '#34d399';
-    ctx.beginPath(); ctx.moveTo(w * 0.12, h * 0.15); ctx.quadraticCurveTo(w * 0.25, h * 0.18, w * 0.3, h * 0.3); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(w * 0.1, h * 0.14); ctx.quadraticCurveTo(w * 0.22, h * 0.16, w * 0.28, h * 0.28); ctx.stroke();
     ctx.setLineDash([]);
-    U().label(ctx, '脊线', w * 0.14, h * 0.12, '#34d399');
+    U().label(ctx, '脊线', w * 0.12, h * 0.12, '#34d399', 10);
 
-    // wind barbs — geostrophic-ish: around H clockwise (NH), L counterclockwise; friction crosses isobars
+    // wind barbs — speed from grad+dp, angle from lat (geostrophic) + friction cross-isobar
     const cor = state.lat / 90;
-    const spd = 4 + state.grad / 5 + state.dp / 4;
+    const spd = 3 + state.grad / 4.5 + state.dp / 3.5;
     const fr = state.friction / 100;
+    // around H: clockwise in NH, friction outward
+    // around L: counterclockwise, friction inward
     const barbs = [
-      { x: Hx + spacing * 2, y: Hy, dir: 0 + fr * 30 },
-      { x: Hx, y: Hy + spacing * 2, dir: 90 + fr * 30 },
-      { x: Hx - spacing * 2, y: Hy, dir: 180 + fr * 30 },
-      { x: Lx + spacing * 2.2, y: Ly, dir: 180 - fr * 35 },
-      { x: Lx, y: Ly - spacing * 2, dir: 90 - fr * 35 },
-      { x: Lx - spacing * 2, y: Ly, dir: 0 - fr * 35 }
+      { x: Hx + spacing * 2.1, y: Hy, dir: 0 + fr * 40 },
+      { x: Hx, y: Hy + spacing * 2.1, dir: 90 + fr * 40 },
+      { x: Hx - spacing * 2.1, y: Hy, dir: 180 + fr * 40 },
+      { x: Hx, y: Hy - spacing * 2.1, dir: 270 + fr * 40 },
+      { x: Lx + spacing * 2.2, y: Ly, dir: 180 - fr * 45 },
+      { x: Lx, y: Ly - spacing * 2.1, dir: 90 - fr * 45 },
+      { x: Lx - spacing * 2.1, y: Ly, dir: 0 - fr * 45 },
+      { x: Lx, y: Ly + spacing * 2.0, dir: 270 - fr * 45 }
     ];
-    for (const b of barbs) drawBarb(ctx, b.x, b.y, spd * (0.7 + cor), b.dir);
+    // latitude rotates barbs toward parallel (more geostrophic)
+    const geoBias = cor * 25;
+    for (const b of barbs) {
+      drawBarb(ctx, b.x, b.y, spd * (0.65 + cor), b.dir + (b.x < (Hx + Lx) / 2 ? geoBias * 0.2 : -geoBias * 0.2));
+      // friction vector arrow inward/outward
+      if (fr > 0.15) {
+        const towardL = Math.hypot(b.x - Lx, b.y - Ly) < Math.hypot(b.x - Hx, b.y - Hy);
+        const tx = towardL ? Lx : Hx;
+        const ty = towardL ? Ly : Hy;
+        const ang = Math.atan2(ty - b.y, tx - b.x);
+        const sign = towardL ? 1 : -1; // inward to L, outward from H means away from H = sign for H is -1 toward H? 
+        // outward from H: away from H; inward to L: toward L
+        const sx = towardL ? 1 : -1;
+        U().arrow(ctx, b.x, b.y, b.x + Math.cos(ang) * 12 * fr * sx, b.y + Math.sin(ang) * 12 * fr * sx, 'rgba(234,184,102,0.7)', 1);
+      }
+    }
 
-    // selection highlight
     if (selected) {
       const f = features.find(x => x.id === selected);
       if (f) {
         ctx.strokeStyle = '#eab866'; ctx.lineWidth = 2;
-        ctx.strokeRect(f.x * w - 30, f.y * h - 18, 90, 28);
-        U().label(ctx, '已选：' + f.label, 16, h - 16, '#eab866');
+        ctx.strokeRect(f.x * w - 28, f.y * h - 16, 86, 26);
+        U().label(ctx, '已选：' + f.label, 10, h - 8, '#eab866', 10);
       }
     } else {
-      U().label(ctx, '点击 H/L/锋面/槽脊/风羽 学习符号', 16, h - 16, '#9bb0d0');
+      U().label(ctx, '点击 H/L/锋面/槽脊/风羽 学习符号', 10, h - 8, '#9bb0d0', 10);
     }
 
     if (global._syTel) U().telemetry(global._syTel, [
       { k: '气压梯度', v: state.grad + '%' },
-      { k: '中心气压差', v: state.dp },
+      { k: '中心气压差', v: String(state.dp) },
       { k: '风力示意', v: spd.toFixed(0) + ' m/s 级' },
-      { k: '摩擦交角', v: (fr * 35).toFixed(0) + '°' }
+      { k: '摩擦交角', v: (fr * 40).toFixed(0) + '°' }
     ]);
   }
   function loop() { draw(); anim = requestAnimationFrame(loop); }
@@ -145,14 +195,10 @@
       const c = document.createElement('div');
       c.className = 'card';
       c.innerHTML = '<span class="tag">' + item.tag + '</span><h3>' + item.title + '</h3><p class="sum">' + item.sum + '</p><div class="body">' + item.body + '</div>';
-      c.addEventListener('click', () => {
-        c.classList.toggle('open');
-        if (WXSound) WXSound.playCard();
-      });
+      c.addEventListener('click', () => { c.classList.toggle('open'); if (WXSound) WXSound.playCard(); });
       host.appendChild(c);
     });
   }
-
   function renderFlip(root) {
     const host = root.querySelector('#flip-grid');
     host.innerHTML = '';
@@ -161,10 +207,7 @@
       el.className = 'flip';
       el.innerHTML = '<div class="flip-inner"><div class="flip-face flip-front"><div class="tag">速记 ' + (i + 1) + '</div><h3 style="margin:8px 0 0;font-size:.92rem;color:#eab866">' + f.q + '</h3></div>' +
         '<div class="flip-face flip-back">' + f.a + '</div></div>';
-      el.addEventListener('click', () => {
-        el.classList.toggle('flipped');
-        if (WXSound) WXSound.playCard();
-      });
+      el.addEventListener('click', () => { el.classList.toggle('flipped'); if (WXSound) WXSound.playCard(); });
       host.appendChild(el);
     });
   }
@@ -205,14 +248,10 @@
         const x = (e.clientX - rect.left) / rect.width;
         const y = (e.clientY - rect.top) / rect.height;
         let best = null, bd = 1;
-        features.forEach(f => {
-          const d = Math.hypot(f.x - x, f.y - y);
-          if (d < bd) { bd = d; best = f; }
-        });
+        features.forEach(f => { const d = Math.hypot(f.x - x, f.y - y); if (d < bd) { bd = d; best = f; } });
         if (best && bd < 0.12) {
           selected = best.id;
           if (WXSound) WXSound.playCard();
-          // open related card in search
           root.querySelector('#enc-q').value = best.label.replace(/H |L /, '');
           renderSearch(root);
         } else if (WXSound) WXSound.playClick();

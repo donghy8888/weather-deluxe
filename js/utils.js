@@ -1,11 +1,8 @@
-/* Shared helpers for labs */
+/* Shared helpers for labs — HiDPI-safe + rich drawing primitives */
 (function (global) {
   'use strict';
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function lerp(a, b, t) { return a + (b - a) * t; }
-  // HiDPI-safe sizing: read the canvas's own CSS box (locked by CSS height),
-  // never write inline width/height (that fed the parent border-box back into
-  // itself and grew the canvas ~2px per frame), only touch the bitmap when it differs.
   function fitCanvas(canvas) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     let w = canvas.clientWidth;
@@ -24,27 +21,51 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     return { ctx, w, h, dpr };
   }
-  function drawPanelBg(ctx, w, h) {
+  function drawPanelBg(ctx, w, h, opts) {
+    opts = opts || {};
     const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, '#0b1730'); g.addColorStop(1, '#050914');
+    if (opts.sunset) {
+      g.addColorStop(0, '#1e1b4b'); g.addColorStop(0.45, '#9f1239'); g.addColorStop(1, '#0b1224');
+    } else if (opts.day) {
+      g.addColorStop(0, '#0ea5e9'); g.addColorStop(0.55, '#7dd3fc'); g.addColorStop(1, '#0b1730');
+    } else {
+      g.addColorStop(0, '#0b1730'); g.addColorStop(0.55, '#0a1428'); g.addColorStop(1, '#050914');
+    }
     ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
   }
-  function label(ctx, text, x, y, color) {
-    ctx.fillStyle = color || 'rgba(232,238,252,0.9)';
-    ctx.font = '12px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif';
+  function label(ctx, text, x, y, color, size) {
+    ctx.fillStyle = color || 'rgba(232,238,252,0.92)';
+    ctx.font = (size || 11) + 'px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif';
     ctx.fillText(text, x, y);
   }
-  function arrow(ctx, x1, y1, x2, y2, color) {
+  function arrow(ctx, x1, y1, x2, y2, color, lw) {
     const ang = Math.atan2(y2 - y1, x2 - x1);
     ctx.strokeStyle = color || '#7dd3fc';
     ctx.fillStyle = color || '#7dd3fc';
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = lw || 1.6;
     ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
     ctx.beginPath();
     ctx.moveTo(x2, y2);
-    ctx.lineTo(x2 - 8 * Math.cos(ang - 0.4), y2 - 8 * Math.sin(ang - 0.4));
-    ctx.lineTo(x2 - 8 * Math.cos(ang + 0.4), y2 - 8 * Math.sin(ang + 0.4));
+    ctx.lineTo(x2 - 7 * Math.cos(ang - 0.4), y2 - 7 * Math.sin(ang - 0.4));
+    ctx.lineTo(x2 - 7 * Math.cos(ang + 0.4), y2 - 7 * Math.sin(ang + 0.4));
     ctx.closePath(); ctx.fill();
+  }
+  function cloudBlob(ctx, x, y, rw, rh, col) {
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.ellipse(x, y, rw, rh, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x - rw * 0.48, y + 2, rw * 0.55, rh * 0.72, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x + rw * 0.42, y + 1, rw * 0.52, rh * 0.68, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x - rw * 0.1, y - rh * 0.55, rw * 0.45, rh * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  function terrain(ctx, x0, y0, x1, peaks, color) {
+    ctx.fillStyle = color || '#1e293b';
+    ctx.beginPath(); ctx.moveTo(x0, y0);
+    const n = peaks.length;
+    for (let i = 0; i < n; i++) {
+      const p = peaks[i];
+      ctx.lineTo(p.x, p.y);
+    }
+    ctx.lineTo(x1, y0); ctx.closePath(); ctx.fill();
   }
   function makeSlider(host, conf, onChange) {
     const el = document.createElement('div');
@@ -98,5 +119,5 @@
     document.body.appendChild(r);
     setTimeout(() => r.remove(), 560);
   }
-  global.WXUtil = { clamp, lerp, fitCanvas, drawPanelBg, label, arrow, makeSlider, makeButtons, telemetry, ripple };
+  global.WXUtil = { clamp, lerp, fitCanvas, drawPanelBg, label, arrow, cloudBlob, terrain, makeSlider, makeButtons, telemetry, ripple };
 })(window);
