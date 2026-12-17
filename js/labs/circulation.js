@@ -10,7 +10,11 @@
     const { ctx, w, h } = U().fitCanvas(canvas);
     U().drawPanelBg(ctx, w, h);
     t += 0.01;
-    const cx = w * 0.32, cy = h * 0.5, R = Math.min(w, h) * 0.32;
+    const narrow = w < 560 || h < 270;
+    const leftW = narrow ? w * 0.47 : w * 0.60;
+    const cx = narrow ? leftW * 0.50 : w * 0.32, cy = h * 0.5;
+    const R = narrow ? Math.min(leftW * 0.44, h * 0.40) : Math.min(w, h) * 0.32;
+    if (narrow) ctx.font = '10px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif';
     // Earth disk
     const g = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.3, 10, cx, cy, R);
     g.addColorStop(0, '#1d4ed8'); g.addColorStop(1, '#0f172a');
@@ -28,8 +32,8 @@
       const xm = cx + dir * R * 0.55;
       ctx.moveTo(cx + 10, yy0); ctx.bezierCurveTo(xm, yy0, xm, yy1, cx + 10, yy1);
       ctx.stroke();
-      U().arrow(ctx, cx + 10, (yy0 + yy1) / 2, cx + dir * 30, (yy0 + yy1) / 2 - dir * 10, col);
-      U().label(ctx, name, cx + dir * 36, (yy0 + yy1) / 2, col);
+      U().arrow(ctx, cx + dir * R * 0.25, (yy0 + yy1) / 2, cx + dir * R * 0.62, (yy0 + yy1) / 2, col);
+      U().label(ctx, name, dir > 0 ? cx + 14 : cx - 14 - name.length * (narrow ? 10 : 12), (yy0 + yy1) / 2 + 4, col);
     }
     cell(-0.85, -0.25, 1, '极地', '#a5b4fc');
     cell(-0.35, 0.15, -1, '费雷尔', '#c084fc');
@@ -38,24 +42,28 @@
     const itcz = cy + shift + R * 0.05;
     ctx.strokeStyle = '#f87171'; ctx.setLineDash([4, 3]);
     ctx.beginPath(); ctx.moveTo(cx - R, itcz); ctx.lineTo(cx + R, itcz); ctx.stroke(); ctx.setLineDash([]);
-    U().label(ctx, 'ITCZ / 太阳直射≈' + sol.toFixed(1) + '°', cx - 40, itcz - 8, '#fca5a5');
+    U().label(ctx, narrow ? 'ITCZ ' + sol.toFixed(1) + '°' : 'ITCZ / 太阳直射≈' + sol.toFixed(1) + '°', Math.max(4, cx - R - (narrow ? 0 : 6)), itcz - 6, '#fca5a5');
     // pressure belts labels
-    U().label(ctx, '副高', cx - 70, cy - R * 0.25 + shift, '#eab866');
-    U().label(ctx, '赤道低压', cx - 80, itcz + 16, '#f87171');
+    U().label(ctx, '副高', Math.max(4, cx - R + 4), cy - R * 0.25 + shift - 4, '#eab866');
+    U().label(ctx, '赤道低压', Math.max(4, cx - R + 4), Math.min(h - 6, itcz + 16), '#f87171');
 
     // East Asia monsoon panel
-    const mx = w * 0.68, my = h * 0.28;
+    const pL = narrow ? leftW + 6 : w * 0.68 - 90;
+    const pR = narrow ? w - 6 : Math.min(w - 8, w * 0.68 + 90);
+    const pW = pR - pL;
+    const mx = (pL + pR) / 2, my = narrow ? h * 0.27 : h * 0.28;
+    const mh = narrow ? h * 0.40 : 140;
     ctx.strokeStyle = 'rgba(56,189,248,0.35)';
-    ctx.strokeRect(mx - 90, my - 70, 180, 140);
-    U().label(ctx, '东亚季风风向', mx - 50, my - 78, '#eab866');
+    ctx.strokeRect(pL, my - mh / 2, pW, mh);
+    U().label(ctx, '东亚季风风向', pL + 6, Math.max(11, my - mh / 2 - 4), '#eab866');
     const summer = sol > 0;
     if (summer) {
       U().arrow(ctx, mx - 40, my + 30, mx + 20, my - 20, '#38bdf8');
-      U().label(ctx, '夏季风 海洋→陆地', mx - 70, my + 50, '#7dd3fc');
+      U().label(ctx, narrow ? '夏季风 海洋→陆地' : '夏季风 海洋→陆地', pL + 6, my + mh / 2 - 6, '#7dd3fc');
       U().label(ctx, '雨带北跳', mx - 30, my - 30, '#34d399');
     } else {
       U().arrow(ctx, mx + 30, my - 30, mx - 30, my + 30, '#fbbf24');
-      U().label(ctx, '冬季风 陆地→海洋', mx - 70, my + 50, '#fbbf24');
+      U().label(ctx, '冬季风 陆地→海洋', pL + 6, my + mh / 2 - 6, '#fbbf24');
     }
     // subtropical high shift
     const subY = my - 10 - sol * 1.2;
@@ -64,28 +72,29 @@
     U().label(ctx, '副高', mx + 28, subY + 4, '#eab866');
 
     // Walker / ENSO
-    const ex = w * 0.68, ey = h * 0.72;
+    const ex = mx, ey = narrow ? h * 0.76 : h * 0.72;
+    const eh = narrow ? h * 0.38 : 120;
     ctx.strokeStyle = 'rgba(192,132,252,0.35)';
-    ctx.strokeRect(ex - 90, ey - 70, 180, 120);
-    U().label(ctx, 'Walker 环流 / ENSO ' + state.enso.toFixed(1), ex - 80, ey - 78, '#c084fc');
+    ctx.strokeRect(pL, ey - eh / 2, pW, eh);
+    U().label(ctx, (narrow ? 'Walker/ENSO ' : 'Walker 环流 / ENSO ') + state.enso.toFixed(1), pL + 6, ey - eh / 2 - 4, '#c084fc');
     const elNino = state.enso > 0.5;
     const laNina = state.enso < -0.5;
     // ocean thermocline
     ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
     ctx.beginPath();
-    if (elNino) { ctx.moveTo(ex - 70, ey + 20); ctx.lineTo(ex + 70, ey + 10); }
-    else if (laNina) { ctx.moveTo(ex - 70, ey); ctx.lineTo(ex + 70, ey + 30); }
-    else { ctx.moveTo(ex - 70, ey + 10); ctx.lineTo(ex + 70, ey + 20); }
+    if (elNino) { ctx.moveTo(pL + 10, ey + eh * 0.22); ctx.lineTo(pR - 10, ey + eh * 0.10); }
+    else if (laNina) { ctx.moveTo(pL + 10, ey); ctx.lineTo(pR - 10, ey + eh * 0.30); }
+    else { ctx.moveTo(pL + 10, ey + eh * 0.10); ctx.lineTo(pR - 10, ey + eh * 0.22); }
     ctx.stroke();
-    U().label(ctx, '温跃层', ex - 20, ey + 40, '#7dd3fc');
+    U().label(ctx, '温跃层', mx - 16, Math.min(h - 4, ey + eh / 2 - 4), '#7dd3fc');
     if (elNino) {
       U().arrow(ctx, ex - 50, ey - 30, ex + 40, ey - 30, '#f87171');
-      U().label(ctx, '厄尔尼诺：东太平洋变暖', ex - 80, ey - 45, '#fca5a5');
+      U().label(ctx, narrow ? '厄尔尼诺·东太平洋暖' : '厄尔尼诺：东太平洋变暖', pL + 6, ey - eh * 0.18, '#fca5a5');
     } else if (laNina) {
       U().arrow(ctx, ex + 50, ey - 30, ex - 40, ey - 30, '#38bdf8');
-      U().label(ctx, '拉尼娜：信风加强冷水上涌', ex - 80, ey - 45, '#7dd3fc');
+      U().label(ctx, narrow ? '拉尼娜·冷水上涌' : '拉尼娜：信风加强冷水上涌', pL + 6, ey - eh * 0.18, '#7dd3fc');
     } else {
-      U().label(ctx, '中性', ex - 10, ey - 40, '#9bb0d0');
+      U().label(ctx, '中性', mx - 12, ey - 2, '#9bb0d0');
     }
 
     if (global._cirTel) U().telemetry(global._cirTel, [

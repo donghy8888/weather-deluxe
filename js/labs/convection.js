@@ -51,7 +51,7 @@
     } else {
       // storm tower tilted by shear
       const tilt = state.shear * 1.5;
-      const top = ground - 60 - state.cape / 12;
+      const top = Math.max(30, ground - 46 - (state.cape / 5000) * (ground - 90));
       ctx.fillStyle = 'rgba(226,232,240,0.85)';
       ctx.beginPath();
       ctx.moveTo(cx - 40, ground - 20);

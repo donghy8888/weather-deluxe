@@ -3,15 +3,23 @@
   'use strict';
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function lerp(a, b, t) { return a + (b - a) * t; }
+  // HiDPI-safe sizing: read the canvas's own CSS box (locked by CSS height),
+  // never write inline width/height (that fed the parent border-box back into
+  // itself and grew the canvas ~2px per frame), only touch the bitmap when it differs.
   function fitCanvas(canvas) {
-    const rect = canvas.parentElement.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = Math.max(280, Math.floor(rect.width));
-    const h = Math.max(300, Math.floor(rect.height || 340));
-    canvas.width = Math.floor(w * dpr);
-    canvas.height = Math.floor(h * dpr);
-    canvas.style.width = w + 'px';
-    canvas.style.height = h + 'px';
+    let w = canvas.clientWidth;
+    let h = canvas.clientHeight;
+    if (!w || !h) {
+      const par = canvas.parentElement;
+      w = w || (par ? par.clientWidth : 320);
+      h = h || (par ? par.clientHeight : 220);
+    }
+    w = Math.max(1, Math.floor(w));
+    h = Math.max(1, Math.floor(h));
+    const bw = Math.round(w * dpr), bh = Math.round(h * dpr);
+    if (canvas.width !== bw) canvas.width = bw;
+    if (canvas.height !== bh) canvas.height = bh;
     const ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     return { ctx, w, h, dpr };
@@ -74,7 +82,11 @@
     });
   }
   function telemetry(host, rows) {
-    host.innerHTML = rows.map(r => '<div class="tel"><div class="k">' + r.k + '</div><div class="v">' + r.v + '</div></div>').join('');
+    if (!host) return;
+    const html = rows.map(r => '<div class="tel"><span class="k">' + r.k + '</span><span class="v">' + r.v + '</span></div>').join('');
+    if (host.__lastHtml === html) return;
+    host.__lastHtml = html;
+    host.innerHTML = html;
   }
   function ripple(e) {
     const r = document.createElement('div');

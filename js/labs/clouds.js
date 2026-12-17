@@ -48,10 +48,12 @@
     ctx.strokeStyle = '#eab866'; ctx.setLineDash([6, 4]);
     ctx.beginPath(); ctx.moveTo(70, ly); ctx.lineTo(w - 16, ly); ctx.stroke();
     ctx.setLineDash([]);
-    U().label(ctx, 'LCL ≈ ' + lcl.toFixed(2) + ' km', 76, ly - 6, '#eab866');
+    U().label(ctx, 'LCL ≈ ' + lcl.toFixed(2) + ' km', w - 118, ly - 5, '#eab866');
 
     hitBoxes = [];
+    const k = Math.min(1, h / 300);
     function puff(x, y, rw, rh, col, id, name) {
+      rw = rw * Math.max(0.7, k); rh = Math.max(4, rh * Math.max(0.75, k));
       ctx.fillStyle = col;
       ctx.beginPath(); ctx.ellipse(x, y, rw, rh, 0, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.ellipse(x - rw * 0.45, y + 3, rw * 0.5, rh * 0.7, 0, 0, Math.PI * 2); ctx.fill();
@@ -60,14 +62,27 @@
         ctx.strokeStyle = '#eab866'; ctx.lineWidth = 2;
         ctx.strokeRect(x - rw - 4, y - rh - 4, rw * 2 + 8, rh * 2 + 8);
       }
-      U().label(ctx, name, x - 14, y - rh - 6, highlight === id ? '#eab866' : '#cbd5e1');
+      if (name) {
+        ctx.font = (h < 260 ? 10 : 12) + 'px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif';
+        ctx.fillStyle = highlight === id ? '#eab866' : '#e2e8f0';
+        const tw = ctx.measureText(name).width;
+        let lx = x - tw / 2, ly = y - rh - 5;
+        if (id === 'Cc') { lx = x - 4; ly = y + rh + 12; }
+        if (id === 'Cs') { ly = y + rh + 12; }
+        if (id === 'As') { lx = x + rw * 0.6; ly = y + 4; }
+        if (id === 'Ns') { lx = x - rw - tw - 4; ly = y + 4; }
+        if (id === 'Ac') { lx = x - rw - tw - 4; ly = y + 4; }
+        lx = Math.max(72, Math.min(w - tw - 6, lx));
+        ly = Math.max(12, ly);
+        ctx.fillText(name, lx, ly);
+      }
       hitBoxes.push({ id, name, x0: x - rw, y0: y - rh, x1: x + rw, y1: y + rh });
     }
 
     const shearWave = state.shear / 100;
     puff(w * 0.25 + Math.sin(t) * 8, yOf(12), 50, 8, 'rgba(241,245,249,0.7)', 'Ci', '卷云 Ci');
     puff(w * 0.55, yOf(11), 80, 6, 'rgba(226,232,240,0.35)', 'Cs', '卷层云 Cs');
-    for (let i = 0; i < 5; i++) puff(w * 0.7 + i * 16, yOf(10) + Math.sin(t + i) * 2, 8, 5, 'rgba(226,232,240,0.65)', 'Cc', '卷积云 Cc');
+    for (let i = 0; i < 5; i++) puff(w * 0.7 + i * 16, yOf(10) + Math.sin(t + i) * 2, 8, 5, 'rgba(226,232,240,0.65)', 'Cc', i === 2 ? '卷积云 Cc' : '');
     puff(w * 0.3, yOf(6.5), 40, 12, 'rgba(203,213,225,0.7)', 'Ac', '高积云 Ac');
     puff(w * 0.6, yOf(5.5), 90, 14, 'rgba(148,163,184,0.45)', 'As', '高层云 As');
     if (state.rh > 55) puff(w * 0.45, yOf(3.2), 100, 20, 'rgba(100,116,139,0.7)', 'Ns', '雨层云 Ns');
@@ -149,7 +164,7 @@
           // open matching encyclopedia by name keyword
           root.querySelectorAll('#c-cards .card').forEach(c => {
             if (c.textContent.includes(hit.name.slice(0, 2)) || c.textContent.includes('十大云属') || c.textContent.includes(hit.name)) {
-              c.classList.add('open'); c.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+              c.classList.add('open');
             }
           });
         } else if (WXSound) WXSound.playCanvas('wind');

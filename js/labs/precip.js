@@ -41,16 +41,18 @@
       U().label(ctx, labelMap[state.rainType] || '降水', 20, 28, '#eab866');
       // clouds
       ctx.fillStyle = 'rgba(203,213,225,0.75)';
-      ctx.beginPath(); ctx.ellipse(w * 0.5, 100, 120, state.rainType === 'conv' ? 70 : 36, 0, 0, Math.PI * 2); ctx.fill();
+      const ccy = Math.max(52, h * 0.36);
+      const crx = Math.min(120, w * 0.30), cry = Math.min(state.rainType === 'conv' ? 70 : 36, h * 0.20);
+      ctx.beginPath(); ctx.ellipse(w * 0.5, ccy, crx, cry, 0, 0, Math.PI * 2); ctx.fill();
       if (state.rainType === 'conv') {
-        ctx.beginPath(); ctx.moveTo(w * 0.35, 80); ctx.lineTo(w * 0.5, 40); ctx.lineTo(w * 0.75, 70); ctx.fill();
-        U().arrow(ctx, w * 0.5, ground - 20, w * 0.5, 140, '#fbbf24');
+        ctx.beginPath(); ctx.moveTo(w * 0.5 - crx * 0.6, ccy - cry * 0.3); ctx.lineTo(w * 0.5, Math.max(34, ccy - cry * 1.6)); ctx.lineTo(w * 0.5 + crx * 0.8, ccy - cry * 0.45); ctx.fill();
+        U().arrow(ctx, w * 0.5, ground - 8, w * 0.5, ccy + cry + 4, '#fbbf24');
       }
       ctx.strokeStyle = 'rgba(125,211,252,0.75)';
       const n = state.moisture * (state.rainType === 'ty' ? 1.4 : 1);
       for (let i = 0; i < n; i++) {
         const x = w * 0.25 + Math.random() * w * 0.5;
-        const y = 140 + Math.random() * (ground - 160);
+        const y = h * 0.55 + Math.random() * Math.max(10, ground - 22 - h * 0.55);
         ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - (state.wind / 80), y + 10); ctx.stroke();
       }
     }
@@ -68,18 +70,18 @@
     ensureHydros();
     const ground = h * 0.88;
     // layers
-    const warmTop = ground - 80 - 60;
+    const warmTop = Math.max(58, ground - Math.min(140, h * 0.46));
     const coldTop = ground - (state.coldDepth / 2000) * (ground - 100);
     ctx.fillStyle = 'rgba(248,113,113,0.12)';
-    ctx.fillRect(60, warmTop - 40, w - 80, 70);
-    U().label(ctx, '高空暖层 ' + state.warm.toFixed(1) + '°C', 70, warmTop - 20, '#fca5a5');
+    ctx.fillRect(60, warmTop - Math.min(40, h * 0.16), w - 80, Math.min(70, h * 0.28));
+    U().label(ctx, '高空暖层 ' + state.warm.toFixed(1) + '°C', 70, warmTop - Math.min(20, h * 0.08) + 4, '#fca5a5');
     ctx.fillStyle = 'rgba(56,189,248,0.12)';
     ctx.fillRect(60, coldTop, w - 80, ground - coldTop);
     U().label(ctx, '低空冷垫 厚 ' + state.coldDepth + ' m｜地面 ' + state.tg.toFixed(1) + '°C', 70, coldTop + 18, '#7dd3fc');
     ctx.fillStyle = '#1e293b'; ctx.fillRect(0, ground, w, h - ground);
 
     const ph = phase();
-    U().label(ctx, '当前相态：' + ph, w / 2 - 50, 26, '#eab866');
+    U().label(ctx, '当前相态：' + ph, w - 118, 18, '#eab866');
     if (state.updraft > 5) U().arrow(ctx, 40, ground - 20, 40, 80, '#fbbf24');
 
     for (const p of hydros) {
