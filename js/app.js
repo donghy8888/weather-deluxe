@@ -61,7 +61,21 @@
     });
   }
 
+  function openHistory() {
+    if (current && global.WXLabs[current] && global.WXLabs[current].unmount) {
+      try { global.WXLabs[current].unmount(); } catch (e) {}
+    }
+    if (global.WXHistory) global.WXHistory.open();
+    try { history.replaceState(null, '', '#history'); } catch (e) {}
+  }
+
   function bindHeader() {
+    const histBtn = document.getElementById('btn-history');
+    if (histBtn) histBtn.addEventListener('click', (e) => {
+      openHistory();
+      if (global.WXUtil) WXUtil.ripple(e);
+    });
+
     const styleSel = document.getElementById('sound-style');
     Object.keys(WXSound.STYLES).forEach(k => {
       const opt = document.createElement('option');
@@ -88,6 +102,8 @@
 
   global.WXApp = {
     renderCards,
+    openHistory,
+    switchModule,
     init() {
       if (global.WXAmbient) WXAmbient.mount(document.getElementById('ambient'));
       buildNav();
@@ -98,7 +114,8 @@
         }
       }, { passive: true });
       const hash = (location.hash || '').replace('#', '');
-      switchModule(MODULES.some(m => m.id === hash) ? hash : 'fronts');
+      if (hash === 'history') openHistory();
+      else switchModule(MODULES.some(m => m.id === hash) ? hash : 'fronts');
     }
   };
 
