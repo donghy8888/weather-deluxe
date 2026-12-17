@@ -234,3 +234,29 @@ body.hist-open{overflow:hidden}
   .hist-lab-grid{grid-template-columns:1fr}
   .hist-cause-grid{grid-template-columns:1fr}
 }
+
+/* 手机端：画布位图固有宽度不得把历史复盘网格撑出屏幕 */
+.history-studio{overflow-x:hidden}
+.history-studio,.history-panel,.hist-lab-grid,.hist-lab-grid>*,.hist-side,.hist-transport,
+.hist-scrubber,.hist-switch,.hist-note,.hist-cause,.hist-cause-grid,.hist-cause-card,
+.hist-sources,.history-studio .telemetry,.history-studio .slider,.history-studio .preset-row,
+.hist-canvas-wrap{
+  min-width:0;max-width:100%;box-sizing:border-box
+}
+.history-panel{width:100%}
+.hist-lab-grid{width:100%}
+.hist-lab-grid>*{width:100%;max-width:100%}
+.hist-canvas-wrap{position:relative;width:100%;overflow:hidden}
+.hist-canvas-wrap canvas{
+  position:absolute;inset:0;
+  width:100%!important;height:100%!important;max-width:100%!important;
+  min-width:0!important
+}
+.hist-scrubber{width:100%}
+.hist-scrubber input[type=range]{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+.history-studio .telemetry{width:100%;max-width:100%}
+@media (max-width:768px){
+  .hist-lab-grid{grid-template-columns:minmax(0,1fr)}
+  .hist-cause-grid{grid-template-columns:minmax(0,1fr)}
+  .hist-side,.hist-transport,.hist-scrubber,#hist-scrub{width:100%;max-width:100%;min-width:0}
+}
